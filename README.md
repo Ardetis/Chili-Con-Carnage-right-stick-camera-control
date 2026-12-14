@@ -64,6 +64,8 @@ When logging is enabled, each plugin startup replaces the previous log, includin
 
 ## Layout B with modern controls
 
+[Compare original layouts A and B with modern B](docs/ChiliDualAnalog-Controls.md) or [open the printable PDF](docs/ChiliDualAnalog-Controls.pdf).
+
 | Input | On foot |
 | --- | --- |
 | Left stick / right stick | Move and strafe / turn and tilt the camera |
