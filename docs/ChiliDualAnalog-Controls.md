@@ -24,13 +24,40 @@ Original A and B use the standard PSP controls. Modern B adds independent camera
 Hold Circle and press Square to select explosives. This combination keeps its original function.
 Square sends a reload request on foot. A refill with limited ammunition is still unverified.
 
-## Vehicles and stunts in all three layouts
+## Vehicle controls and exit stunts
 
-Push the movement stick up to accelerate, down to brake, and left or right to steer. Press R to slide.
+Modern B keeps Layout B in vehicles. Use the left stick for all stick directions in the table.
 
-Press Cross to enter a vehicle and Circle to leave. For a stunt exit, hold L and press Cross.
+| Action | Original A | Original B | Modern B |
+| --- | --- | --- | --- |
+| Enter vehicle | Cross | Cross | Cross |
+| Accelerate | Stick up | Stick up | Stick up |
+| Slow down / brake | Stick down | Stick down | Stick down |
+| Steer | Stick left / right | Stick left / right | Stick left / right |
+| Slide | R | R | R |
+| Wheelie | Stick down | Stick down | Stick down |
+| Operate equipment | D-pad up / down | D-pad up / down | D-pad up / down |
+| Shoot from vehicle | Square | R | R |
+| Reload | Triangle | Triangle | Triangle |
+| Leave normally | Circle | Circle | Circle |
+| Prepare exit stunt | Hold L | Hold L | Hold L |
+| Perform exit stunt | Cross while holding L | Cross while holding L | Cross while holding L |
 
-Triangle is the vehicle reload button. The plugin leaves the original vehicle controls unchanged.
+## Which action will I get?
+
+The vehicle determines which actions are available. Stick down can brake or perform a wheelie.
+
+Use the D-pad to raise or lower equipment on vehicles that support it.
+
+In Layout B and Modern B, R is bound to both slide and shoot. Follow the in-game prompt.
+
+## Stunt exit or normal exit?
+
+For a stunt exit, hold L to prepare, then press Cross while holding L. Press Circle for a normal exit.
+
+In Modern B, L switches back to headshot aiming when you return to on-foot play.
+
+*Source: USA game bindings (ULUS-10216 v1.02). Vehicle actions were checked in the game data only.*
 
 ## Enable Modern B
 

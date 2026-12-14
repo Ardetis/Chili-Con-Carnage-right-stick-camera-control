@@ -78,6 +78,12 @@ When logging is enabled, each plugin startup replaces the previous log, includin
 
 Layout A keeps its original buttons. Button prompts remain unchanged. The plugin leaves the vehicle routine intact, including L to prepare an exit stunt and Cross to perform it. The shared on-foot hooks were tested in PPSSPP. Live vehicle stunts and a visible reload with limited ammunition remain unverified.
 
+## Vehicle controls
+
+Modern B keeps the original Layout B vehicle controls. Press Cross to enter and Circle to leave normally. For a stunt exit, hold L and press Cross. Triangle reloads in vehicles.
+
+[Compare driving, vehicle actions and exit stunts across all three layouts](docs/ChiliDualAnalog-Controls.md#vehicle-controls-and-exit-stunts).
+
 ## How it works
 
 The same binary checks for PPSSPP through `kemulator:`. PPSSPP uses a module lookup and calls the input functions directly. Adrenaline uses a SystemControl startup callback and user-memory stubs for controller queries. Both paths validate the disc and instruction signatures before applying the same patch table. They share the camera response curves, button mapping and INI parser.
