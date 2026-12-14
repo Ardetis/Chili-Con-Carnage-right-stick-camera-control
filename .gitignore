@@ -1,0 +1,13 @@
+/refs/
+/build/
+*.prx
+*.elf
+*.o
+*.PBP
+*.iso
+*.cso
+*.log
+*.zip
+__pycache__/
+.DS_Store
+/src/exports.c

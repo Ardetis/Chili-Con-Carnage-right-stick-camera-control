@@ -1,0 +1,255 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Chili Dual Analog for Adrenaline and PPSSPP. Startup, PRO build and user stub approach informed by
+// Kethen/RemasteredControls_GTpsp (Katharine Chui 2023, TheFloW 2018).
+// PSP-side Adrenaline plugin. Handler and syscall design after TheFloW's
+// RemasteredControls (Kingdom Hearts and Tomb Raider, copyright 2018 TheFloW).
+#ifdef CHILI_HOST_TEST
+#include "mock.h"
+#else
+#include <pspsdk.h>
+#include <pspkernel.h>
+#include <pspctrl.h>
+#include <pspsysmem.h>
+int sceKernelQuerySystemCall(void *function);
+#include <systemctrl.h>
+#endif
+#include <stddef.h>
+#include <string.h>
+#include "pressure.h"
+#include "../modern.h"
+
+#include "disc.h"
+PSP_MODULE_INFO("ChiliDualAnalog", PSP_MODULE_KERNEL, 1, 1);
+
+_Static_assert(offsetof(SceModule2, text_addr)==0x6c, "Adrenaline module ABI");
+_Static_assert(offsetof(SceModule2, segmentaddr)==0x80, "Adrenaline segments");
+_Static_assert(sizeof(SceCtrlData)==16, "PSP pad ABI");
+static int emulator;
+static STMOD_HANDLER previous;
+static volatile u32 game;
+static u32 snapshot = 0x00808080; // left X, right X, right Y
+#define REF 0x08804000u
+#define AT(base,pc) ((base) + ((pc) - REF))
+
+// No syscall accepts a pointer or a destination from the caller. Only the
+// controller driver needs a kernel stack pointer. Restore K1 immediately.
+static int peek(SceCtrlData *pad) {
+    if (emulator) return sceCtrlPeekBufferPositive(pad,1);
+    int k1 = pspSdkSetK1(0);
+    int analog=0;
+    int n=sceCtrlGetSamplingMode(&analog);
+    if (n>=0 && analog!=PSP_CTRL_MODE_ANALOG) {
+        sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
+        n=0; // wait for a fresh analog sample
+    } else if (n>=0) n=sceCtrlPeekBufferPositive(pad,1);
+    pspSdkSetK1(k1);
+    return n;
+}
+
+static u32 chiliUp(void) {
+    const u32 base = game;
+    SceCtrlData pad;
+    u32 value = 0x00808080;
+    if (base && !_lw(AT(base,0x08dfb9bc)) && _lw(AT(base,0x08df2650)) &&
+        !_lb(AT(base,0x08dfb9cc)) && peek(&pad)>0) {
+        const u8 *p = (const u8 *)&pad;
+        value = p[8] | ((u32)p[10]<<8) | ((u32)p[11]<<16);
+    }
+    snapshot = value;
+    return half_axis(pitch[value>>16],1);
+}
+static u32 chiliDown(void)  { return half_axis(pitch[snapshot>>16],0); }
+static u32 chiliLeft(void)  { return half_axis(yaw[(snapshot>>8)&255],1); }
+static u32 chiliRight(void) { return half_axis(yaw[(snapshot>>8)&255],0); }
+static u32 chiliDiveR(void) { return half_axis(dive[snapshot&255],0); }
+static u32 chiliDiveL(void) { return half_axis(dive[snapshot&255],1); }
+static u32 chiliRunL(void)  { return half_axis(strafe[snapshot&255],1); }
+static u32 chiliRunR(void)  { return half_axis(strafe[snapshot&255],0); }
+
+enum Action { none, up, down, left, right, diveR, diveL, runL, runR, actions };
+static u32 (*const handlers[actions])(void) = {
+    NULL, chiliUp, chiliDown, chiliLeft, chiliRight, chiliDiveR, chiliDiveL,
+    chiliRunL, chiliRunR
+};
+// Only this integer selector crosses the syscall boundary.
+u32 chiliPressure(u32 index) {
+    if (!game || index==0 || index>=actions) return 0;
+    return handlers[index]();
+}
+
+typedef struct { u32 pc, original, replacement; enum Action action; } Edit;
+static const Edit edits[] = {
+#include "../sites.inc"
+};
+#define COUNT (sizeof edits/sizeof edits[0])
+
+// Early boot markers also cover failures before the game is identified. No file activity inside input syscalls.
+static void log_word(const char *label, u32 v, int first) {
+    if (!plugin_logging) return;
+    int fd = sceIoOpen("ms0:/PSP/chili.log", PSP_O_WRONLY | PSP_O_CREAT |
+                       (first ? PSP_O_TRUNC : PSP_O_APPEND), 0777);
+    if (fd < 0) return;
+    char line[] = " 0x00000000\n";
+    for (int i=10; i>=3; --i, v>>=4)
+        line[i] = "0123456789ABCDEF"[v&15];
+    sceIoWrite(fd,label,strlen(label));
+    sceIoWrite(fd,line,sizeof line-1);
+    sceIoClose(fd);
+}
+
+static u32 mismatch(u32 base) {
+    if (_lw(AT(base,0x08d99154))!=0x6f70616b ||
+        _lw(AT(base,0x08d99158))!=0x73797377 ||
+        _lw(AT(base,0x08d9915c))!=0x736d6574) return AT(base,0x08d99154);
+    for (unsigned i=0; i<COUNT; ++i) {
+        const Edit *e=&edits[i];
+        u32 pc=AT(base,e->pc);
+        u32 expected=e->original;
+        if (e->action) {
+            expected=0x0c000000 | (AT(base,expected)>>2);
+            if (_lw(pc-4)!=0xafa500c4 || _lw(pc+4)!=0x8e24001c) return pc;
+        }
+        if (_lw(pc)!=expected) return pc;
+    }
+    return 0;
+}
+
+// Verify both PT_LOAD ranges before reading even one instruction.
+// The loaded text section may start after the first segment's base.
+static int supported(const SceModule2 *m) {
+    u32 b=m->segmentaddr[0];
+    return m->nsegment==2 && !(b&3) && b>=0x08800000 && b<=0x0a000000-0x5fee98 &&
+           m->text_addr>=b && m->text_addr<=b+0x40 &&
+           m->text_size>=0x375b0c && m->segmentsize[0]>=0x5ea098 &&
+           m->segmentaddr[1]==b+0x5ea098 && m->segmentsize[1]>=0x14e00;
+}
+
+static void patch_game(u32 base, const u32 targets[actions], u32 buttons_addr) {
+    if (modern_controls) install_buttons(base,buttons_addr);
+    game=base;
+    for (unsigned i=0;i<COUNT;++i) {
+        const Edit *e=&edits[i];
+        u32 word=e->action ? 0x0c000000 | (targets[e->action]>>2) : e->replacement;
+        _sw(word,AT(base,e->pc));
+    }
+}
+
+static void install_image(u32 base);
+#ifndef CHILI_HOST_TEST
+#include "ppsspp.h"
+#endif
+
+static void install(SceModule2 *m) {
+    u32 base=m->segmentaddr[0];
+    log_word("Game text",m->text_addr,0);
+    log_word("Text size",m->text_size,0);
+    log_word("Segments",m->nsegment,0);
+    log_word("Base",base,0);
+    log_word("First size",m->segmentsize[0],0);
+    log_word("Second base",m->segmentaddr[1],0);
+    log_word("Second size",m->segmentsize[1],0);
+    if (!supported(m)) { log_word("Rejected layout",base,0); return; }
+    install_image(base);
+}
+
+static void install_image(u32 base) {
+    u32 bad=mismatch(base);
+    if (bad) { log_word("Rejected signature",bad,0); return; }
+    log_word("Verified instruction signatures",COUNT,0);
+    int disc=check_disc();
+    if (disc!=1) {
+        log_word(disc<0 ? "SFO unavailable" : "Rejected disc",disc,0);
+        return;
+    }
+    log_word("ModernControls / Layout B only",modern_controls,0);
+    if (modern_controls && (bad=button_mismatch(base))) {
+        log_word("Rejected button signature",bad,0);
+        return;
+    }
+    build_tables();
+#ifndef CHILI_HOST_TEST
+    if (emulator) {
+        patch_emulator(base);
+        return;
+    }
+#endif
+    int id=sceKernelQuerySystemCall((void *)chiliPressure);
+    if (id<=0 || id>=0xfffff) { log_word("Rejected syscall",id,0); return; }
+    // Kethen uses executable stubs in the PSP user partition. Keep all eight
+    // together, with an explicit integer-to-float ABI conversion on return.
+    const u32 bytes=(actions-1)*16 + (modern_controls ? sizeof modern_code : 0);
+    int block=sceKernelAllocPartitionMemory(PSP_MEMORY_PARTITION_USER,"ChiliDualAnalog",
+                                           PSP_SMEM_High,bytes,NULL);
+    if (block<0) { log_word("No stub memory",block,0); return; }
+    u32 stubs=(u32)(unsigned long)sceKernelGetBlockHeadAddr(block);
+    // Adrenaline can allocate 52 MiB of user RAM from 0x08800000.
+    // Only accept the block returned by the user partition allocator.
+    if (stubs<0x08800000 || stubs>0x0bc00000-bytes || (stubs&3) ||
+        (stubs<base+0x5fee98 && stubs+bytes>base)) {
+        sceKernelFreePartitionMemory(block);
+        log_word("Rejected stub address",stubs,0);
+        return;
+    }
+    log_word("User stubs",stubs,0);
+    int state=pspSdkDisableInterrupts();
+    bad=mismatch(base);
+    if (!bad && modern_controls) bad=button_mismatch(base);
+    if (!bad) {
+        u32 targets[actions]={0};
+        for (u32 i=1;i<actions;++i) {
+            u32 a=stubs+16*(i-1);
+            targets[i]=a;
+            _sw(0x24040000|i,a);         // addiu a0,zero,selector
+            _sw(12u | ((u32)id<<6),a+4); // syscall
+            _sw(0x03e00008,a+8);         // jr ra
+            _sw(0x44820000,a+12);        // mtc1 v0,f0 (return delay slot)
+        }
+        patch_game(base,targets,stubs+(actions-1)*16);
+        sceKernelDcacheWritebackInvalidateAll();
+        sceKernelIcacheClearAll();
+    }
+    pspSdkEnableInterrupts(state);
+    if (bad) {
+        sceKernelFreePartitionMemory(block);
+        log_word("Changed signature",bad,0);
+        return;
+    }
+    log_word("Installed ULUS10216 / sites",COUNT+(modern_controls ? BUTTON_COUNT : 0),0);
+}
+
+static int on_start(SceModule2 *m) {
+    static unsigned seen;
+    if (m && !game) {
+        char name[sizeof m->modname+1]={0};
+        memcpy(name,m->modname,sizeof m->modname);
+        int target=!strcmp(name,"kapowsystems");
+        if (target || seen++<24) log_word(name,m->text_addr,0);
+        if (target) install(m);
+    }
+    return previous ? previous(m) : 0;
+}
+int module_start(SceSize size, void *args) {
+    (void)size; (void)args;
+#ifndef CHILI_HOST_TEST
+    emulator=sceIoDevctl("kemulator:",3,NULL,0,NULL,0)==0;
+#endif
+    const char *path=load_config(emulator);
+    log_word("Chili Dual Analog v1.1.0 started",1,1);
+    log_word(path,0,0);
+    log_word("Active",plugin_active,0);
+    if (!plugin_active) return 0;
+#ifndef CHILI_HOST_TEST
+    if (emulator) {
+        log_word("PPSSPP",1,0);
+        start_emulator();
+        return 0;
+    }
+#endif
+    previous=sctrlHENSetStartModuleHandler(on_start);
+    log_word("Handler registered",previous!=NULL,0);
+    return 0;
+}
+int module_stop(SceSize size,void *args) {
+    (void)size; (void)args;
+    return -1; // callbacks and stubs must remain resident until cold boot
+}

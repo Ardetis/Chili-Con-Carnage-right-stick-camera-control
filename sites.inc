@@ -1,0 +1,16 @@
+    // Skip missing-ID fallbacks. For BLTZL annul the delay slot with BNEL zero,zero.
+    {0x08b755d0,0x04a006f1,0,0},
+    {0x08b75628,0x04a006d2,0,0},
+    {0x08b75a5c,0x04a204eb,0x54000000,0},
+    {0x08b75a6c,0x05a20459,0x54000000,0},
+    {0x08b75a78,0x05c00455,0,0},
+    // Store dropped pitch into the actual local in the branch delay slot.
+    {0x08b75644,0xe7a000c0,0xe7a0001c,0},
+    {0x08b755dc,0x088c7464,0,up},
+    {0x08b75634,0x088c7464,0,down},
+    {0x08b75650,0x088c7464,0,left},
+    {0x08b75670,0x088c7464,0,right},
+    {0x08b757a8,0x088c74a4,0,diveR},
+    {0x08b75810,0x088c74a4,0,diveL},
+    {0x08b75aa8,0x088c7464,0,runL},
+    {0x08b75b04,0x088c7464,0,runR},

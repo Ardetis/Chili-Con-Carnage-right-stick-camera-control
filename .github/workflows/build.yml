@@ -1,0 +1,41 @@
+name: Build universal PRX
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install PSPDEV and fetch PRO SDK
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/pspdev/pspdev/releases/download/v20240701/pspdev-ubuntu-latest-x86_64.tar.gz -o sdk.tar.gz
+          echo '3aa49845ce6abd23658416d6b7d68715f27f86fde619139d5de3b10e288cbb83  sdk.tar.gz' | sha256sum -c -
+          tar -xzf sdk.tar.gz
+          echo "PSPDEV=$RUNNER_TEMP/pspdev" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/pspdev/bin" >> "$GITHUB_PATH"
+          cd "$GITHUB_WORKSPACE"
+          git clone https://github.com/Kethen/RemasteredControls_GTpsp.git refs/gtpsp
+          git -C refs/gtpsp checkout --detach ef5cf6669b23df5bcee4c3d5d9600e9dd20ea656
+      - name: Compile, inspect and package
+        run: |
+          python3 build_modern.py
+          git diff --exit-code -- modern_code.h
+          make -C src
+          gcc -O2 -Wall -Wextra -Werror src/test.c -lm -o "$RUNNER_TEMP/chili-test"
+          python3 package.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChiliDualAnalog
+          path: build/*.zip
+          if-no-files-found: error

@@ -1,0 +1,116 @@
+# Chili Dual Analog v1.1.0
+
+One PRX for **Chili Con Carnage** on PPSSPP and PS Vita with Adrenaline. Move and strafe with the left stick and control the camera with the right stick. Optional modern controls move headshot aiming to L while keeping the original vehicle and stunt controls.
+
+Supports the USA release **ULUS-10216 v1.02**. The plugin checks the disc metadata and game instructions before installing any patches. Other releases are unsupported. Tested in PPSSPP on Windows and with the Adrenaline host harness. This universal build still needs testing on a physical Vita.
+
+## Installation
+
+Download [ChiliDualAnalog-v1.1.0.zip](https://github.com/Ardetis/Chili-Con-Carnage-right-stick-camera-control/releases/download/v1.1.0/ChiliDualAnalog-v1.1.0.zip) and extract it. Both platforms use the same `chili.prx` and `chili.ini`. The plugin detects PPSSPP at startup. Use a fresh game launch after installing or updating, since save states can retain old plugin code.
+
+### PPSSPP
+
+1. Close the game and open PPSSPP's memory stick folder. Back up any existing Chili plugin folder and remove the older preview from the plugins directory.
+2. Create `PSP/PLUGINS/Chili/` and copy **chili.prx**, **chili.ini** and **plugin.ini** into it. Match the capitalization exactly. Install only one copy.
+3. Enable plugins in PPSSPP. Map your left stick to the normal analog directions and your right stick to RightAn.Up, RightAn.Down, RightAn.Left and RightAn.Right. Clear any conflicting face-button bindings.
+4. Launch the game. For modern controls, choose **Profile Options > Settings > Button Layout > B** from the main menu.
+
+### Adrenaline on PS Vita
+
+1. Close Adrenaline. Back up your save and any existing plugin files. Disable other camera plugins for this game.
+2. Copy the release files `chili.prx` and `chili.ini` into the active PSP memory stick's `seplugins` folder, usually `ux0:pspemu/seplugins/`. If building from source, both files will be in `src/` after compilation.
+3. Add the following line once to `seplugins/game.txt`. Preserve the other entries.
+
+   ```text
+   ms0:/seplugins/chili.prx 1
+   ```
+
+4. Start the game without loading a save state. For modern controls, press Square at the main menu and choose **Profile Options > Settings > Button Layout > B**.
+
+To disable the entire plugin, close Adrenaline and change the last digit of the entry in `game.txt` to `0`. Use the same step if the game fails to start. Keep a backup of the v1.0.0 PRX and INI for rollback.
+
+## Configuration
+
+Edit `chili.ini` in the installation folder for your platform and restart the game. **Upgrading from an earlier build?** Replace the old `[Plugin]` section with the one below. Preserve your camera and control settings. Only an explicit `Active = 1` enables the patch.
+
+```ini
+[Plugin]
+Active = 1
+Logging = 0
+
+[Camera]
+HorizontalSensitivity = 100
+VerticalSensitivity = 100
+Deadzone = 20
+InvertX = 0
+InvertY = 0
+
+[Controls]
+ModernControls = 1
+```
+
+| Setting | Effect |
+| --- | --- |
+| Active | 1 enables the patch. 0 skips game hooks and controller sampling. |
+| Logging | 1 writes a startup log to `ms0:/PSP/chili.log`. 0 leaves any existing log untouched. |
+| HorizontalSensitivity, VerticalSensitivity | 0–400 percent per axis. 100 is normal speed. 0 disables the axis. |
+| Deadzone | 0–95 percent per axis. Increase this if the camera drifts. |
+| InvertX, InvertY | 1 reverses that camera axis. 0 keeps the usual direction. |
+| ModernControls | 1 enables the on-foot changes for Layout B. 0 retains the original buttons and dual analog. |
+
+When logging is enabled, each plugin startup replaces the previous log, including launches of other games under Adrenaline. Copy it before opening another game. Look for `Installed ULUS10216` to confirm installation.
+
+## Layout B with modern controls
+
+| Input | On foot |
+| --- | --- |
+| Left stick / right stick | Move and strafe / turn and tilt the camera |
+| L / R | Aim for a headshot / shoot |
+| Square | Request reload |
+| Triangle | Loco |
+| Cross | Jump, dive or interact |
+| Circle | Target or quick select |
+| Circle + Square | Select explosives |
+
+Layout A keeps its original buttons. Button prompts remain unchanged. The plugin leaves the vehicle routine intact, including L to prepare an exit stunt and Cross to perform it. The shared on-foot hooks were tested in PPSSPP. Live vehicle stunts and a visible reload with limited ammunition remain unverified.
+
+## How it works
+
+The same binary checks for PPSSPP through `kemulator:`. PPSSPP uses a module lookup and calls the input functions directly. Adrenaline uses a SystemControl startup callback and user-memory stubs for controller queries. Both paths validate the disc and instruction signatures before applying the same patch table. They share the camera response curves, button mapping and INI parser.
+
+## Build
+
+[GitHub Actions](https://github.com/Ardetis/Chili-Con-Carnage-right-stick-camera-control/actions/workflows/build.yml) builds and checks the PRX on pushes to main and pull requests. The game-dependent tests below run locally.
+
+Use [PSPDEV v20240701](https://github.com/pspdev/pspdev/releases/tag/v20240701) with `PSPDEV` set to the installation directory and its `bin` directory on `PATH`. From the repository root, fetch the pinned PRO SDK headers and libraries, build and inspect the PRX.
+
+```sh
+git clone https://github.com/Kethen/RemasteredControls_GTpsp refs/gtpsp
+git -C refs/gtpsp checkout ef5cf6669b23df5bcee4c3d5d9600e9dd20ea656
+python3 build_modern.py
+make -C src
+python3 src/check.py
+```
+
+The output is `src/chili.prx`. Run `python3 package.py` to create the release and source ZIPs in `build/`. Use `src/chili.ini` for both platforms and the repository root’s `plugin.ini` for PPSSPP. The assembly generator rebuilds `modern_code.h` from `modern.S`.
+
+## Optional host tests
+
+Use your own extracted USA game files. No game data is included. The tests check instruction signatures, configuration, logging, allocation failures, all 256 stick values and the unchanged vehicle routine.
+
+```sh
+python3 verify.py /path/to/BOOT.BIN
+gcc -O2 -Wall -Wextra -Werror src/test.c -lm -o /tmp/chili-dual-analog-test
+/tmp/chili-dual-analog-test /path/to/BOOT.BIN /path/to/PARAM.SFO
+```
+
+## Credits
+
+- **Kethen (Katharine Chui)** — [RemasteredControls GT PSP](https://github.com/Kethen/RemasteredControls_GTpsp) provided the runtime platform detection, Adrenaline startup, game detection and PRO SDK build reference.
+- **TheFloW** — [RemasteredControls](https://github.com/TheOfficialFloW/RemasteredControls) established the kernel plugin and controller syscall approach used here.
+- **MikeTheSavage and the Chili Con Carnage PC contributors** — [Chili Con Carnage PC](https://github.com/MikeTheSavage/chili-con-carnage-pc/tree/3bf5452) provided the static recompilation reference for researching the game's input and camera routines.
+- **The PSPRecomp contributors** — [PSPRecomp](https://github.com/jessicanataliagta/PSPRecomp) powers the PC recompilation project.
+
+## License
+
+[GPL-3.0-or-later](LICENSE). See the [Chili Con Carnage PC and PSPRecomp MIT notice](Chili-PC-LICENSE.txt) for third-party attribution.
