@@ -6,7 +6,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 root = Path(__file__).resolve().parent
 output = root / "build"
-version = "ChiliDualAnalog-v1.1.0"
+version = "ChiliDualAnalog-v1.2.0"
 docs = ["README.md", "LICENSE", "Chili-PC-LICENSE.txt"]
 sources = docs + [
     ".github/workflows/build.yml", ".gitignore", "build_modern.py", "config.c", "input.h", "modern.S",

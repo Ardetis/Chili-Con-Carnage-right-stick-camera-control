@@ -16,15 +16,17 @@ static int disc_matches(const u8 *buf,unsigned n) {
         unsigned label=keys+(field(entry)&65535), off=field(entry+12);
         if (off>=n-data) return 0;
         if (equal_at(buf,data,label,"DISC_ID")) {
-            if (!equal_at(buf,n,data+off,"ULUS10216")) return 0;
-            mask|=1;
+            if (equal_at(buf,n,data+off,"ULUS10216")) mask|=1;
+            else if (equal_at(buf,n,data+off,"ULES00629")) mask|=4;
+            else return 0;
         }
         if (equal_at(buf,data,label,"DISC_VERSION")) {
-            if (!equal_at(buf,n,data+off,"1.02")) return 0;
-            mask|=2;
+            if (equal_at(buf,n,data+off,"1.02")) mask|=2;
+            else if (equal_at(buf,n,data+off,"1.00")) mask|=8;
+            else return 0;
         }
     }
-    return mask==3;
+    return mask==3 ? 1 : mask==12 ? 2 : 0;
 }
 static int check_disc(void) {
     static u8 sfo[1024];

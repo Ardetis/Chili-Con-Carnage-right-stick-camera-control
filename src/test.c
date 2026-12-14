@@ -11,14 +11,14 @@ static int sceKernelQuerySystemCall(void *f) {
 static void test(FILE *fp, u32 b) {
     memset(memory,0,sizeof memory); origin=b; game=0; writes=flushes=reads=chained=0;
     SceModule2 m={.modname="another",.text_addr=b+64,.text_size=0x5cbc50,
-        .nsegment=2,.segmentaddr={b,b+0x5ea098},.segmentsize={0x5ea098,0x14e00}};
+        .nsegment=2,.segmentaddr={b,b+FIRST_SIZE},.segmentsize={FIRST_SIZE,SECOND_SIZE}};
     assert(!fseek(fp,116,SEEK_SET));
-    assert(fread(memory,1,0x5ea098,fp)==0x5ea098);
+    assert(fread(memory,1,FIRST_SIZE,fp)==FIRST_SIZE);
     for (unsigned i=0;i<COUNT;i++) {
         const Edit *e=&edits[i];
         if (!e->action) continue;
         u32 pc=AT(b,e->pc);
-        assert(_lw(pc)==(0x0c000000 | ((e->original-REF)>>2)));
+        assert(_lw(pc)==(0x0c000000 | ((mapped(e->original)-REF)>>2)));
         _sw(_lw(pc)+(b>>2),pc);
     }
     expected_size=128+(test_modern ? sizeof modern_code : 0);
@@ -54,6 +54,20 @@ static void test(FILE *fp, u32 b) {
         assert(!game && !writes);
     }
     callback(&m);
+    if (test_modern) {
+        for (unsigned i=0;i<BUTTON_COUNT;i++) {
+            u32 site=buttons[i].site-(europe ? 0x20cc : 0);
+            u32 target=STUBS+128+buttons[i].offset;
+            assert(_lw(b+site-REF)==(0x0c000000 | (target>>2)));
+        }
+        for (unsigned i=0;i<sizeof modern_code/4;i++) {
+            u32 word=modern_code[i];
+            if ((word>>26)!=2 && (word>>26)!=3) continue;
+            u32 target=(word&0x03ffffff)<<2;
+            u32 delta=europe ? (target==0x08870fcc ? 0x8c : 0xac) : 0;
+            assert(_lw(STUBS+128+4*i)==word+((b-REF)>>2)-(delta>>2));
+        }
+    }
     assert(!memcmp(vehicle,ptr(AT(b,0x08b73918)),sizeof vehicle));
     assert(writes==expected && game==b && flushes==2 && !locked);
     callback(&m); assert(writes==expected);
@@ -93,17 +107,26 @@ int main(int argc,char **argv) {
     FILE *sf=fopen(argv[2],"rb"); assert(sf);
     sfo_length=fread(sfo_image,1,sizeof sfo_image,sf);
     fclose(sf);
-    assert(disc_matches(sfo_image,sfo_length));
+    int disc=disc_matches(sfo_image,sfo_length);
+    assert(disc>0); europe=disc==2;
     assert(!disc_matches(sfo_image,18));
     int mutations=0;
     for (int i=0;i<sfo_length;i++) {
-        if (equal_at(sfo_image,sfo_length,i,"ULUS10216") ||
-            equal_at(sfo_image,sfo_length,i,"1.02")) {
+        if (equal_at(sfo_image,sfo_length,i,europe ? "ULES00629" : "ULUS10216") ||
+            equal_at(sfo_image,sfo_length,i,europe ? "1.00" : "1.02")) {
             sfo_image[i]^=1; assert(!disc_matches(sfo_image,sfo_length));
             sfo_image[i]^=1; ++mutations;
         }
     }
     assert(mutations==2);
+    // A supported version paired with the wrong region must fail closed.
+    for (int i=0;i<sfo_length;i++) {
+        if (equal_at(sfo_image,sfo_length,i,europe ? "1.00" : "1.02")) {
+            sfo_image[i+3]^=2;
+            assert(!disc_matches(sfo_image,sfo_length));
+            sfo_image[i+3]^=2;
+        }
+    }
     FILE *f=fopen(argv[1],"rb"); assert(f);
     // Check built-in configuration as well as inverted, unequal INI gains.
     build_tables();

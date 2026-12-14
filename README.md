@@ -1,12 +1,14 @@
-# Chili Dual Analog v1.1.0
+# Chili Dual Analog v1.2.0
 
 One PRX for **Chili Con Carnage** on PPSSPP and PS Vita with Adrenaline. Move and strafe with the left stick and control the camera with the right stick. Optional modern controls move headshot aiming to L while keeping the original vehicle and stunt controls.
 
-Supports the USA release **ULUS-10216 v1.02**. The plugin checks the disc metadata and game instructions before installing any patches. Other releases are unsupported. Tested in PPSSPP on Windows and with the Adrenaline host harness. This universal build still needs testing on a physical Vita.
+Supports **Europe (ULES-00629 v1.00)** and **USA (ULUS-10216 v1.02)**. The same PRX selects the matching layout automatically. The plugin checks the disc metadata and game instructions before installing any patches. Other releases are unsupported. Tested in PPSSPP on Windows and with the Adrenaline host harness. The European release needs physical Vita testing.
 
 ## Installation
 
-Download [ChiliDualAnalog-v1.1.0.zip](https://github.com/Ardetis/Chili-Con-Carnage-right-stick-camera-control/releases/download/v1.1.0/ChiliDualAnalog-v1.1.0.zip) and extract it. Both platforms use the same `chili.prx` and `chili.ini`. The plugin detects PPSSPP at startup. Use a fresh game launch after installing or updating, since save states can retain old plugin code.
+Download [ChiliDualAnalog-v1.2.0.zip](https://github.com/Ardetis/Chili-Con-Carnage-right-stick-camera-control/releases/download/v1.2.0/ChiliDualAnalog-v1.2.0.zip) and extract it. Both platforms use the same `chili.prx` and `chili.ini`. The plugin detects PPSSPP at startup. Use a fresh game launch after installing or updating, since save states can retain old plugin code.
+
+If upgrading from v1.1.0, keep your existing `chili.ini` and replace `chili.prx`. PPSSPP users must also replace `plugin.ini` to enable the European game.
 
 ### PPSSPP
 
@@ -27,7 +29,7 @@ Download [ChiliDualAnalog-v1.1.0.zip](https://github.com/Ardetis/Chili-Con-Carna
 
 4. Start the game without loading a save state. For modern controls, press Square at the main menu and choose **Profile Options > Settings > Button Layout > B**.
 
-To disable the entire plugin, close Adrenaline and change the last digit of the entry in `game.txt` to `0`. Use the same step if the game fails to start. Keep a backup of the v1.0.0 PRX and INI for rollback.
+To disable the entire plugin, close Adrenaline and change the last digit of the entry in `game.txt` to `0`. Use the same step if the game fails to start. Keep a backup of your previous PRX and INI for rollback.
 
 ## Configuration
 
@@ -58,7 +60,7 @@ ModernControls = 1
 | InvertX, InvertY | 1 reverses that camera axis. 0 keeps the usual direction. |
 | ModernControls | 1 enables the on-foot changes for Layout B. 0 retains the original buttons and dual analog. |
 
-When logging is enabled, each plugin startup replaces the previous log, including launches of other games under Adrenaline. Copy it before opening another game. Look for `Installed ULUS10216` to confirm installation.
+When logging is enabled, each plugin startup replaces the previous log, including launches of other games under Adrenaline. Copy it before opening another game. Look for `Installed ULES00629` or `Installed ULUS10216` to confirm installation.
 
 ## Layout B with modern controls
 
@@ -96,7 +98,7 @@ The output is `src/chili.prx`. Run `python3 package.py` to create the release an
 
 ## Optional host tests
 
-Use your own extracted USA game files. No game data is included. The tests check instruction signatures, configuration, logging, allocation failures, all 256 stick values and the unchanged vehicle routine.
+Use matching BOOT.BIN and PARAM.SFO files from your own USA or European disc. No game data is included. The tests check instruction signatures, configuration, logging, allocation failures, all 256 stick values and the unchanged vehicle routine.
 
 ```sh
 python3 verify.py /path/to/BOOT.BIN

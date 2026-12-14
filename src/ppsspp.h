@@ -25,7 +25,7 @@ static void patch_emulator(u32 base) {
         sceKernelIcacheInvalidateRange(button_code,sizeof button_code);
         sceKernelIcacheInvalidateRange((void*)AT(base,0x08b70e80),0x800);
     }
-    log_word("Installed ULUS10216 / sites",COUNT+(modern_controls ? BUTTON_COUNT : 0),0);
+    log_word(INSTALL_LABEL,COUNT+(modern_controls ? BUTTON_COUNT : 0),0);
 }
 
 // As in Kethen's GT PSP plugin, locate the game by its module name.
@@ -42,7 +42,7 @@ static void start_emulator(void) {
         log_word("Game text",base,0);
         if (base<0x08800000 || base>0x0a000000-0x5fee98 || (base&3)) return;
         if ((base&255)==0x40) base-=0x40;
-        install_image(base);
+        install_image(base,NULL);
         return;
     }
     log_word("Game module missing",0,0);
