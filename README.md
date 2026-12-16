@@ -2,15 +2,13 @@
 
 One PRX for **Chili Con Carnage** on PPSSPP and PS Vita with Adrenaline. Move and strafe with the left stick and control the camera with the right stick. Optional modern controls move headshot aiming to L while keeping the original vehicle and stunt controls.
 
-Supports **Europe (ULES-00629 v1.00)** and **USA (ULUS-10216 v1.02)**. The same PRX selects the matching layout automatically. The plugin checks the disc metadata and game instructions before installing any patches. Other releases are unsupported. Tested in PPSSPP on Windows and with the Adrenaline host harness. The European release needs physical Vita testing.
+Supports **Europe (ULES-00629 v1.00)** and **USA (ULUS-10216 v1.02)**. The same PRX selects the matching layout automatically. Tested in PPSSPP on Windows and with the Adrenaline host harness.
 
 > **AI disclosure** — AI was used to help develop this plugin.
 
 ## Installation
 
-Download [ccc_remastered-v1.3.0.zip](https://github.com/Ardetis/Chili-Con-Carnage-right-stick-camera-control/releases/download/v1.3.0/ccc_remastered-v1.3.0.zip) and extract it. Both platforms use the same `ccc_remastered.prx` and `ccc_remastered.ini`. The plugin detects PPSSPP at startup. Use a fresh game launch after installing or updating, since save states can retain old plugin code.
-
-**Upgrading from v1.2.0 or earlier?** Remove the old `chili.prx`. To keep your settings, rename `chili.ini` to `ccc_remastered.ini` and skip copying the bundled INI. The plugin only reads the new filename. On Adrenaline, replace the old entry in `game.txt` with the line below. On PPSSPP, replace `plugin.ini` too.
+Download [ccc_remastered-v1.3.0.zip](https://github.com/Ardetis/Chili-Con-Carnage-right-stick-camera-control/releases/download/v1.3.0/ccc_remastered-v1.3.0.zip) and extract it. Both platforms (Adrenaline and PPSSPP) use the same `ccc_remastered.prx` and `ccc_remastered.ini`. The plugin detects PPSSPP at startup. Use a fresh game launch after installing or updating, since save states can retain old plugin code.
 
 ### PPSSPP
 
@@ -31,7 +29,7 @@ Download [ccc_remastered-v1.3.0.zip](https://github.com/Ardetis/Chili-Con-Carnag
 
 4. Start the game without loading a save state. For modern controls, press Square at the main menu and choose **Profile Options > Settings > Button Layout > B**.
 
-To disable the entire plugin, close Adrenaline and change the last digit of the entry in `game.txt` to `0`. Use the same step if the game fails to start. Keep a backup of your previous PRX and INI for rollback.
+To disable the entire plugin, close Adrenaline and change the last digit of the entry in `game.txt` to `0`. Use the same step if the game fails to start.
 
 ## Configuration
 
@@ -72,8 +70,8 @@ When logging is enabled, each plugin startup replaces the previous log, includin
 | --- | --- |
 | Left stick / right stick | Move and strafe / turn and tilt the camera |
 | L / R | Aim for a headshot / shoot |
-| Square | Request reload |
-| Triangle | Loco |
+| Square | Reload |
+| Triangle | Loco Move |
 | Cross | Jump, dive or interact |
 | Circle | Target or quick select |
 | Circle + Square | Select explosives |
