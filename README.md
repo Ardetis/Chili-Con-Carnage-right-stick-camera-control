@@ -1,30 +1,32 @@
-# Chili Dual Analog v1.2.0
+# Chili Con Carnage - Remastered Controls v1.3.0
 
 One PRX for **Chili Con Carnage** on PPSSPP and PS Vita with Adrenaline. Move and strafe with the left stick and control the camera with the right stick. Optional modern controls move headshot aiming to L while keeping the original vehicle and stunt controls.
 
 Supports **Europe (ULES-00629 v1.00)** and **USA (ULUS-10216 v1.02)**. The same PRX selects the matching layout automatically. The plugin checks the disc metadata and game instructions before installing any patches. Other releases are unsupported. Tested in PPSSPP on Windows and with the Adrenaline host harness. The European release needs physical Vita testing.
 
+> **AI disclosure** — AI was used to help develop this plugin.
+
 ## Installation
 
-Download [ChiliDualAnalog-v1.2.0.zip](https://github.com/Ardetis/Chili-Con-Carnage-right-stick-camera-control/releases/download/v1.2.0/ChiliDualAnalog-v1.2.0.zip) and extract it. Both platforms use the same `chili.prx` and `chili.ini`. The plugin detects PPSSPP at startup. Use a fresh game launch after installing or updating, since save states can retain old plugin code.
+Download [ccc_remastered-v1.3.0.zip](https://github.com/Ardetis/Chili-Con-Carnage-right-stick-camera-control/releases/download/v1.3.0/ccc_remastered-v1.3.0.zip) and extract it. Both platforms use the same `ccc_remastered.prx` and `ccc_remastered.ini`. The plugin detects PPSSPP at startup. Use a fresh game launch after installing or updating, since save states can retain old plugin code.
 
-If upgrading from v1.1.0, keep your existing `chili.ini` and replace `chili.prx`. PPSSPP users must also replace `plugin.ini` to enable the European game.
+**Upgrading from v1.2.0 or earlier?** Remove the old `chili.prx`. To keep your settings, rename `chili.ini` to `ccc_remastered.ini` and skip copying the bundled INI. The plugin only reads the new filename. On Adrenaline, replace the old entry in `game.txt` with the line below. On PPSSPP, replace `plugin.ini` too.
 
 ### PPSSPP
 
 1. Close the game and open PPSSPP's memory stick folder. Back up any existing Chili plugin folder and remove the older preview from the plugins directory.
-2. Create `PSP/PLUGINS/Chili/` and copy **chili.prx**, **chili.ini** and **plugin.ini** into it. Match the capitalization exactly. Install only one copy.
+2. Create `PSP/PLUGINS/Chili/` and copy **ccc_remastered.prx**, **ccc_remastered.ini** and **plugin.ini** into it. Match the capitalization exactly. Install only one copy.
 3. Enable plugins in PPSSPP. Map your left stick to the normal analog directions and your right stick to RightAn.Up, RightAn.Down, RightAn.Left and RightAn.Right. Clear any conflicting face-button bindings.
 4. Launch the game. For modern controls, choose **Profile Options > Settings > Button Layout > B** from the main menu.
 
 ### Adrenaline on PS Vita
 
 1. Close Adrenaline. Back up your save and any existing plugin files. Disable other camera plugins for this game.
-2. Copy the release files `chili.prx` and `chili.ini` into the active PSP memory stick's `seplugins` folder, usually `ux0:pspemu/seplugins/`. If building from source, both files will be in `src/` after compilation.
+2. Copy the release files `ccc_remastered.prx` and `ccc_remastered.ini` into the active PSP memory stick's `seplugins` folder, usually `ux0:pspemu/seplugins/`. If building from source, both files will be in `src/` after compilation.
 3. Add the following line once to `seplugins/game.txt`. Preserve the other entries.
 
    ```text
-   ms0:/seplugins/chili.prx 1
+   ms0:/seplugins/ccc_remastered.prx 1
    ```
 
 4. Start the game without loading a save state. For modern controls, press Square at the main menu and choose **Profile Options > Settings > Button Layout > B**.
@@ -33,7 +35,7 @@ To disable the entire plugin, close Adrenaline and change the last digit of the 
 
 ## Configuration
 
-Edit `chili.ini` in the installation folder for your platform and restart the game. **Upgrading from an earlier build?** Replace the old `[Plugin]` section with the one below. Preserve your camera and control settings. Only an explicit `Active = 1` enables the patch.
+Edit `ccc_remastered.ini` in the installation folder for your platform and restart the game. **Upgrading from an earlier build?** Replace the old `[Plugin]` section with the one below. Preserve your camera and control settings. Only an explicit `Active = 1` enables the patch.
 
 ```ini
 [Plugin]
@@ -54,7 +56,7 @@ ModernControls = 1
 | Setting | Effect |
 | --- | --- |
 | Active | 1 enables the patch. 0 skips game hooks and controller sampling. |
-| Logging | 1 writes a startup log to `ms0:/PSP/chili.log`. 0 leaves any existing log untouched. |
+| Logging | 1 writes a startup log to `ms0:/PSP/ccc_remastered.log`. 0 leaves any existing log untouched. |
 | HorizontalSensitivity, VerticalSensitivity | 0–400 percent per axis. 100 is normal speed. 0 disables the axis. |
 | Deadzone | 0–95 percent per axis. Increase this if the camera drifts. |
 | InvertX, InvertY | 1 reverses that camera axis. 0 keeps the usual direction. |
@@ -102,7 +104,7 @@ make -C src
 python3 src/check.py
 ```
 
-The output is `src/chili.prx`. Run `python3 package.py` to create the release and source ZIPs in `build/`. Use `src/chili.ini` for both platforms and the repository root’s `plugin.ini` for PPSSPP. The assembly generator rebuilds `modern_code.h` from `modern.S`.
+The output is `src/ccc_remastered.prx`. Run `python3 package.py` to create the release and source ZIPs in `build/`. Use `src/ccc_remastered.ini` for both platforms and the repository root’s `plugin.ini` for PPSSPP. The assembly generator rebuilds `modern_code.h` from `modern.S`.
 
 ## Optional host tests
 

@@ -6,12 +6,12 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 root = Path(__file__).resolve().parent
 output = root / "build"
-version = "ChiliDualAnalog-v1.2.0"
+version = "ccc_remastered-v1.3.0"
 docs = ["README.md", "LICENSE", "Chili-PC-LICENSE.txt"]
 sources = docs + [
     ".github/workflows/build.yml", ".gitignore", "build_modern.py", "config.c", "input.h", "modern.S",
     "modern.h", "modern_code.h", "sites.inc", "verify.py", "plugin.ini",
-    "package.py", "src/Makefile", "src/check.py", "src/chili.ini",
+    "package.py", "src/Makefile", "src/check.py", "src/ccc_remastered.ini",
     "src/disc.h", "src/exports.exp", "src/main.c", "src/mock.h",
     "src/ppsspp.h", "src/pressure.h", "src/test.c",
 ]
@@ -23,7 +23,7 @@ if __name__ == "__main__":
         path = output / (version + suffix + ".zip")
         with ZipFile(path, "w", ZIP_DEFLATED) as archive:
             if not suffix:
-                for name in docs + ["src/chili.prx", "src/chili.ini", "plugin.ini"]:
+                for name in docs + ["src/ccc_remastered.prx", "src/ccc_remastered.ini", "plugin.ini"]:
                     archive.write(root / name, Path(name).name)
             for name in sources:
                 archive.write(root / name, name if suffix else "source/" + name)

@@ -1,4 +1,4 @@
-TARGET = chili
+TARGET = ccc_remastered
 OBJS = main.o settings.o exports.o
 PRO ?= ../refs/gtpsp/procfw_sdk_prebuilt
 INCDIR = $(PRO)/include

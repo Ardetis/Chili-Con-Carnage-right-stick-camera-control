@@ -36,6 +36,6 @@ jobs:
           python3 package.py
       - uses: actions/upload-artifact@v4
         with:
-          name: ChiliDualAnalog
+          name: ccc_remastered
           path: build/*.zip
           if-no-files-found: error

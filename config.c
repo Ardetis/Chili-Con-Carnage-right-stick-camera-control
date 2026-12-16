@@ -71,8 +71,8 @@ static void parse(char *text) {
 const char *load_config(int emulator) {
     plugin_active=0;
     plugin_logging=0;
-    const char *path = emulator ? "ms0:/PSP/PLUGINS/Chili/chili.ini" :
-                                  "ms0:/seplugins/chili.ini";
+    const char *path = emulator ? "ms0:/PSP/PLUGINS/Chili/ccc_remastered.ini" :
+                                  "ms0:/seplugins/ccc_remastered.ini";
     static char buf[2049];
     int fd = sceIoOpen(path, PSP_O_RDONLY, 0);
     if (fd < 0) return "Missing INI";

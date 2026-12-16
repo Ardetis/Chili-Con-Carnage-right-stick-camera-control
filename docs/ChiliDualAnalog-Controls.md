@@ -1,6 +1,6 @@
 # Chili Con Carnage controller layouts
 
-Chili Dual Analog v1.2.0 for Adrenaline and PPSSPP. USA and Europe.
+Chili Con Carnage - Remastered Controls v1.3.0 for Adrenaline and PPSSPP. USA and Europe.
 
 Original A and B use the standard PSP controls. Modern B adds independent camera control.
 
@@ -61,7 +61,7 @@ In Modern B, L switches back to headshot aiming when you return to on-foot play.
 
 ## Enable Modern B
 
-1.  In chili.ini, set Active = 1 under [Plugin] and ModernControls = 1 under [Controls].
+1.  In ccc_remastered.ini, set Active = 1 under [Plugin] and ModernControls = 1 under [Controls].
 
 2.  Launch the game fresh. At the main menu, press Square to open Profile Options.
 
@@ -69,4 +69,4 @@ In Modern B, L switches back to headshot aiming when you return to on-foot play.
 
 **Prefer the original buttons?** Set ModernControls = 0 to keep dual analog, or set Active = 0 for the original PSP controls.
 
-Sources: in-game Layout A and B bindings for ULUS-10216 and ULES-00629 and [Chili Dual Analog v1.2.0](https://github.com/Ardetis/Chili-Con-Carnage-right-stick-camera-control/releases/tag/v1.2.0).
+Sources: in-game Layout A and B bindings for ULUS-10216 and ULES-00629 and [Chili Con Carnage - Remastered Controls v1.3.0](https://github.com/Ardetis/Chili-Con-Carnage-right-stick-camera-control/releases/tag/v1.3.0).

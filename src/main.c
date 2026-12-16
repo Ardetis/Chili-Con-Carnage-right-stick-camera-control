@@ -36,7 +36,7 @@ static u32 mapped(u32 pc) {
 #include "../modern.h"
 
 #include "disc.h"
-PSP_MODULE_INFO("ChiliDualAnalog", PSP_MODULE_KERNEL, 1, 2);
+PSP_MODULE_INFO("ChiliDualAnalog", PSP_MODULE_KERNEL, 1, 3);
 
 _Static_assert(offsetof(SceModule2, text_addr)==0x6c, "Adrenaline module ABI");
 _Static_assert(offsetof(SceModule2, segmentaddr)==0x80, "Adrenaline segments");
@@ -102,7 +102,7 @@ static const Edit edits[] = {
 // Early boot markers also cover failures before the game is identified. No file activity inside input syscalls.
 static void log_word(const char *label, u32 v, int first) {
     if (!plugin_logging) return;
-    int fd = sceIoOpen("ms0:/PSP/chili.log", PSP_O_WRONLY | PSP_O_CREAT |
+    int fd = sceIoOpen("ms0:/PSP/ccc_remastered.log", PSP_O_WRONLY | PSP_O_CREAT |
                        (first ? PSP_O_TRUNC : PSP_O_APPEND), 0777);
     if (fd < 0) return;
     char line[] = " 0x00000000\n";
@@ -251,7 +251,7 @@ int module_start(SceSize size, void *args) {
     emulator=sceIoDevctl("kemulator:",3,NULL,0,NULL,0)==0;
 #endif
     const char *path=load_config(emulator);
-    log_word("Chili Dual Analog v1.2.0 started",1,1);
+    log_word("Chili Dual Analog v1.3.0 started",1,1);
     log_word(path,0,0);
     log_word("Active",plugin_active,0);
     if (!plugin_active) return 0;

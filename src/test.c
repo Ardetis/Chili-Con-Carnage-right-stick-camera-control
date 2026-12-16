@@ -136,9 +136,9 @@ int main(int argc,char **argv) {
         float y=(Pressure){.bits=pitch[i]}.f;
         assert(fabsf(x*fabsf(x)-a)<1e-5f && fabsf(y*y*y-a)<1e-5f);
     }
-    assert(!strcmp(load_config(1),"ms0:/PSP/PLUGINS/Chili/chili.ini"));
+    assert(!strcmp(load_config(1),"ms0:/PSP/PLUGINS/Chili/ccc_remastered.ini"));
     assert(plugin_active && !plugin_logging);
-    assert(!strcmp(load_config(0),"ms0:/seplugins/chili.ini"));
+    assert(!strcmp(load_config(0),"ms0:/seplugins/ccc_remastered.ini"));
     missing_ini=1;
     module_start(0,NULL);
     assert(!callback && !log_opens);

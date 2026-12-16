@@ -3,7 +3,7 @@ from pathlib import Path
 from struct import unpack_from
 from hashlib import sha1,sha256
 
-data = Path(__file__).with_name("chili.prx").read_bytes()
+data = Path(__file__).with_name("ccc_remastered.prx").read_bytes()
 assert data[:6] == b"\x7fELF\x01\x01"
 assert unpack_from("<HH",data,16)==(0xffa0,8)
 ph = unpack_from("<I",data,28)[0]
@@ -11,7 +11,7 @@ kind,offset,virtual,physical = unpack_from("<4I",data,ph)
 assert kind==1 and virtual==0
 mod = physical & 0x7fffffff
 assert physical >> 31 and unpack_from("<H",data,mod)[0]==0x1000
-assert data[mod+2:mod+4]==bytes([2,1])
+assert data[mod+2:mod+4]==bytes([3,1])
 assert data[mod+4:mod+32].split(b"\0")[0]==b"ChiliDualAnalog"
 start,end,imports,limit = unpack_from("<4I",data,mod+36)
 

@@ -57,7 +57,7 @@ static int sceIoOpen(const char *p,int flags,int perm) {
     if (strstr(p,".ini") && missing_ini) return -1;
     if (strstr(p,"PARAM.SFO")) return 4;
     if (strstr(p,".ini")) return 2;
-    assert(strstr(p,"chili.log"));
+    assert(strstr(p,"ccc_remastered.log"));
     ++log_opens;
     return 3;
 }
@@ -76,7 +76,7 @@ static int sceIoRead(int fd,void *buf,int n) {
     return strlen(buf);
 }
 static void sceIoWrite(int fd,const void *buf,int n) {
-    static const char marker[]="Chili Dual Analog v1.2.0 started";
+    static const char marker[]="Chili Dual Analog v1.3.0 started";
     assert(fd==3 && !locked);
     if (n==(int)sizeof marker-1 && !memcmp(buf,marker,sizeof marker-1)) ++logged;
 }
