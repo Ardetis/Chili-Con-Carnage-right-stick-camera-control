@@ -38,7 +38,7 @@ static void test(FILE *fp, u32 b) {
     _sw(_lw(help)+(b>>2),help);
     assert(!prompt_mismatch(b));
     *ptr(help)^=1; assert(prompt_mismatch(b)==help); *ptr(help)^=1;
-    int expected=test_custom*(14*test_to+2*test_drive_to)+test_to*(12-test_vehicle)+test_drive_to+test_prompts*((test_to || test_modern || test_vehicle)+test_vehicle)+test_camera+COUNT+4*(actions-1)+(test_modern ? BUTTON_COUNT : 0)+(test_vehicle ? DRIVE_COUNT+2 : 0)
+    int expected=test_custom*(13*test_to+2*test_drive_to)+test_to*(12-test_vehicle)+test_drive_to+test_prompts*((test_to || test_modern || test_vehicle)+test_vehicle)+test_camera+COUNT+4*(actions-1)+(test_modern ? BUTTON_COUNT : 0)+(test_vehicle ? DRIVE_COUNT+2 : 0)
         +(test_to || test_modern || test_vehicle || test_camera ? sizeof(modern_code)/4 : 0);
     for (unsigned i=0;i<=BUTTON_COUNT;i++) {
         u32 pc=AT(b,i==BUTTON_COUNT ? 0x08b7404c : buttons[i].site);
@@ -55,6 +55,11 @@ static void test(FILE *fp, u32 b) {
         u32 jal=0x0c000000u|(AT(b,custom_calls[i].original)>>2);
         if (_lw(pc)!=jal) { assert(_lw(pc)==jal-(b>>2)); _sw(jal,pc); }
     }
+    // The direction check must keep querying forward even when dodge is held.
+    u32 forward=AT(b,0x08b71ee8);
+    assert(_lw(AT(b,0x08b712e4))==0x8e650064u);
+    assert(_lw(forward)==(0x0c000000u|((mapped(0x088c73b0)-REF)>>2)));
+    _sw(_lw(forward)+(b>>2),forward);
     u32 cam=AT(b,CAMERA_SITE);
     assert(!camera_mismatch(b));
     *ptr(cam)^=1; assert(camera_mismatch(b)==cam); *ptr(cam)^=1;
@@ -139,6 +144,17 @@ static void test(FILE *fp, u32 b) {
         fclose(out);
 #endif
     }
+    if (test_to) {
+        // Both Loco pressure comparisons must follow the press, including
+        // the first one reached via the branch-likely at 0x08b714e0.
+        u32 code=STUBS+16*(actions-1);
+        assert(_lw(AT(b,0x08b714e4))==0x8e6500bcu);
+        assert(_lw(AT(b,0x08b719c8))==(0x0c000000u|((code+MOD_to_power)>>2)));
+        assert(_lw(AT(b,0x08b719f8))==_lw(AT(b,0x08b719c8)));
+        assert(_lw(code+MOD_key_to_power)==_lw(code+MOD_key_loco));
+        assert(_lw(code+MOD_key_loco)==(test_custom ? 0x8e6500bcu : 0x8e6500fcu));
+    }
+    assert(_lw(forward)==(0x0c000000u|(AT(b,0x088c73b0)>>2)));
     assert(vehicle_b==test_vehicle && vehicle_camera==test_camera);
     if (test_camera) {
         u32 pc=AT(b,CAMERA_SITE), code=STUBS+16*(actions-1);

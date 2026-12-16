@@ -6,7 +6,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 root = Path(__file__).resolve().parent
 output = root / "build"
-version = "ccc_remastered-v1.5.0"
+version = "ccc_remastered-v1.5.1"
 docs = ["README.md", "LICENSE", "Chili-PC-LICENSE.txt"]
 sources = docs + [
     "docs/ChiliDualAnalog-Controls.md", "docs/ChiliDualAnalog-Controls.pdf",

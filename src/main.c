@@ -313,7 +313,7 @@ int module_start(SceSize size, void *args) {
     emulator=sceIoDevctl("kemulator:",3,NULL,0,NULL,0)==0;
 #endif
     const char *path=load_config(emulator);
-    log_word("Chili Dual Analog v1.5.0 started",1,1);
+    log_word("Chili Dual Analog v1.5.1 started",1,1);
     log_word(path,0,0);
     log_word("Active",plugin_active,0);
     if (!plugin_active) return 0;

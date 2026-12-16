@@ -96,7 +96,7 @@ static int sceIoRead(int fd,void *buf,int n) {
     return strlen(buf);
 }
 static void sceIoWrite(int fd,const void *buf,int n) {
-    static const char marker[]="Chili Dual Analog v1.5.0 started";
+    static const char marker[]="Chili Dual Analog v1.5.1 started";
     assert(fd==3 && !locked);
     if (n==(int)sizeof marker-1 && !memcmp(buf,marker,sizeof marker-1)) ++logged;
 }

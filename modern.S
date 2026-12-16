@@ -696,7 +696,6 @@ to_query custom_next,0xa8,0x088c73e4
 to_query custom_aim,0x94,0x088c73b0
 to_query custom_aim_press,0x94,0x088c73e4
 to_query custom_aim_release,0x94,0x088c7424
-to_query custom_aim_power,0x94,0x088c7464
 to_query custom_shoot,0x98,0x088c73b0
 to_query custom_release,0x98,0x088c7424
 driving custom_cycle,0xa8,0x088c73e4

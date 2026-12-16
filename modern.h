@@ -33,9 +33,13 @@ static const ButtonHook total[] = {
     {0x08b71284, 0x088c73b0, MOD_to_dodge_down},
     {0x08b71300, 0x088c73e4, MOD_to_dodge_press},
     {0x08b71324, 0x088c7424, MOD_to_dodge_release},
-    {0x08b71ee8, 0x088c73b0, MOD_to_dodge_down},
+    // Leave 0x08b71ee8 native. The branch at 0x08b712e0 supplies run
+    // (+0x64), not the dodge ID in the preceding jump's delay slot.
     {0x08b71df8, 0x088c73e4, MOD_to_dodge_press},
     {0x08b71784, 0x088c73e4, MOD_to_dodge_press},
+    // The taken branch at 14e0 loads use_powerup in its delay slot.
+    // 19c0 loads headshot for a jump elsewhere and never reaches 19c8.
+    {0x08b719c8, 0x088c7464, MOD_to_power},
     {0x08b719f8, 0x088c7464, MOD_to_power},
     {0x08b71abc, 0x088c7464, MOD_to_power},
     {0x08b71b38, 0x088c7464, MOD_to_power},
@@ -57,7 +61,6 @@ static const ButtonHook custom_calls[] = {
     {0x08b71550, 0x088c73e4, MOD_custom_aim_press},
     {0x08b715bc, 0x088c7424, MOD_custom_aim_release},
     {0x08b715ec, 0x088c73b0, MOD_custom_aim},
-    {0x08b719c8, 0x088c7464, MOD_custom_aim_power},
     {0x08b71034, 0x088c73b0, MOD_custom_shoot},
     {0x08b71c7c, 0x088c73b0, MOD_custom_shoot},
     {0x08b71cd0, 0x088c7424, MOD_custom_release},
@@ -79,7 +82,7 @@ static unsigned bind_word(unsigned pos,unsigned word) {
         {MOD_key_custom_jump,Jump,0},{MOD_key_custom_prev,Previous,0},{MOD_key_custom_next,Next,0},
         {MOD_key_to_dodge_down,Dodge,0},{MOD_key_to_dodge_press,Dodge,0},{MOD_key_to_dodge_release,Dodge,0},
         {MOD_key_custom_aim,Headshot,0},{MOD_key_custom_aim_press,Headshot,0},
-        {MOD_key_custom_aim_release,Headshot,0},{MOD_key_custom_aim_power,Headshot,0},
+        {MOD_key_custom_aim_release,Headshot,0},
         {MOD_key_custom_shoot,FootShoot,0},{MOD_key_custom_release,FootShoot,0},
         {MOD_key_loco,Loco,0},{MOD_key_to_power,Loco,0},{MOD_key_reload_foot,FootReload,0},
         {MOD_glyph_shoot,FootShoot,1},{MOD_glyph_jump,Jump,1},

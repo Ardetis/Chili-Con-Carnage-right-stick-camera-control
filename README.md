@@ -1,4 +1,4 @@
-# Chili Con Carnage - Remastered Controls v1.5.0
+# Chili Con Carnage - Remastered Controls v1.5.1
 
 One PRX for **Chili Con Carnage** on PPSSPP and PS Vita with Adrenaline. Move and strafe with the left stick and control the camera with the right stick. The right stick also aims during mounted sequences such as Nice Wheels. Driving uses the original buttons and a right-stick camera by default.
 
@@ -8,7 +8,7 @@ Supports **Europe (ULES-00629 v1.00)** and **USA (ULUS-10216 v1.02)**. The same 
 
 ## Installation
 
-Download [ccc_remastered-v1.5.0.zip](https://github.com/Ardetis/RemasteredControls_Chili-Con-Carnage_psp/releases/download/v1.5.0/ccc_remastered-v1.5.0.zip) and extract it. Both platforms (Adrenaline and PPSSPP) use the same `ccc_remastered.prx`, `ccc_remastered.ini` and `ccc_remastered_custom.ini`. The plugin detects PPSSPP at startup. Use a fresh game launch after installing or updating, since save states can retain old plugin code.
+Download [ccc_remastered-v1.5.1.zip](https://github.com/Ardetis/RemasteredControls_Chili-Con-Carnage_psp/releases/download/v1.5.1/ccc_remastered-v1.5.1.zip) and extract it. Both platforms (Adrenaline and PPSSPP) use the same `ccc_remastered.prx`, `ccc_remastered.ini` and `ccc_remastered_custom.ini`. The plugin detects PPSSPP at startup. Use a fresh game launch after installing or updating, since save states can retain old plugin code.
 
 ### PPSSPP
 
