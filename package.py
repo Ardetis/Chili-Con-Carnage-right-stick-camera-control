@@ -9,7 +9,7 @@ output = root / "build"
 version = "ccc_remastered-v1.5.1"
 docs = ["README.md", "LICENSE", "Chili-PC-LICENSE.txt"]
 sources = docs + [
-    "docs/ChiliDualAnalog-Controls.md", "docs/ChiliDualAnalog-Controls.pdf",
+    "docs/ChiliDualAnalog-Controls.md",
     ".github/workflows/build.yml", ".gitignore", "build_modern.py", "config.c", "input.h", "modern.S",
     "modern.h", "modern_code.h", "sites.inc", "verify.py", "plugin.ini",
     "package.py", "src/Makefile", "src/check.py", "src/ccc_remastered.ini", "src/ccc_remastered_custom.ini",
