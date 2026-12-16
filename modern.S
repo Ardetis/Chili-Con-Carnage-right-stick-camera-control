@@ -79,6 +79,8 @@ aim_press:
 .global \name
 \name:
     layout_b 1f
+    .global key_\name
+key_\name:
     lw $a1,\field($s2)
 1:  original \query
 .endm
@@ -91,7 +93,6 @@ aim_press:
     nop
 8:  move $t5,$ra
     move $ra,$t6
-    .word 0xada00000 + (marker_active-8b)
     .word 0xada00000 + (vehicle_layout_b-8b)
     layout_b \fallback
     addiu $t1,$zero,1
@@ -99,9 +100,14 @@ aim_press:
 .endm
 .global throttle
 throttle:
-    prompt_context 1f
+    prompt_context 2f
+    .word 0xada00000 + (marker_active-8b)
+.global key_throttle
+key_throttle:
     lw $a1,0xa4($s2)            # Cross (do_exit_stunt)
-1:  original 0x088c7464
+    original 0x088c7464
+2:  .word 0xada00000 + (marker_active-8b)
+    original 0x088c7464
 driving decel,0x94,0x088c7464     # Square (headshot)
 driving slide,0x10c,0x088c73b0    # Circle (leave_vehicle)
 driving reload,0xac,0x088c73e4    # D-pad left (change_down)
@@ -113,7 +119,7 @@ previous_weapon:
     move $v0,$zero
 1:  original 0x088c73e4
 
-# Route a fresh Triangle press to exactly one path according to held L.
+# Route a fresh exit or stunt press to exactly one path according to held L.
 # Preserve the stock stunt held test as well as its press test.
 .global stunt_press
 stunt_press:
@@ -135,34 +141,75 @@ vehicle_edge:
     addiu $sp,$sp,32
     bne $v0,$t3,3f
     lw $a0,0x1c($s2)
+    beqz $t3,6f
+    nop
+.global stunt_key
+stunt_key:
+    lw $a1,0xb0($s2)
+    b 2f
+    nop
+6:
+.global key_exit
+key_exit:
     lw $a1,0xb0($s2)
 2:  original 0x088c73e4
 3:  jr $ra
     move $v0,$zero
 
 driving stunt_down,0xb0,0x088c73b0
+driving to_stunt_down,0x98,0x088c73b0
+
+# Preserve native fire except while L reserves R for a stunt.
+.global to_fire
+to_fire:
+    layout_b 1f
+    addiu $sp,$sp,-32
+    sw $ra,28($sp)
+    callgame 0x088c73b0
+    lw $a1,0xa0($s2)
+    lw $ra,28($sp)
+    addiu $sp,$sp,32
+.global fire_guard
+fire_guard:
+    bnez $v0,2f
+    lw $a0,0x1c($s2)
+.global key_fire
+key_fire:
+    lw $a1,0x98($s2)
+1:  original 0x088c73b0
+2:  jr $ra
+    move $v0,$zero
 
 # On foot $s3 holds the input controller. The interaction scan clears
 # +0x140 at USA 08a44adc and sets it after HasUseVehicleCondition
 # and the proximity check at 08a44c5c. Keep non-vehicle interactions.
 .global vehicle_entry
 vehicle_entry:
-    prompt_context 1f
+    prompt_context 2f
+    # Bridge two missed scans. Never write back to the game's eligibility flag.
     lw $t0,0x140($s3)
-    addiu $t1,$zero,1
-    bne $t0,$t1,1f
+    beq $t0,$t1,3f
+    addiu $t2,$zero,3
+    .word 0x8daa0000 + (marker_active-8b)
+    beqz $t2,1f
+    addiu $t2,$t2,-1
+3:  .word 0xadaa0000 + (marker_active-8b)
+    beqz $t2,1f
     nop
-    .word 0xada90000 + (marker_active-8b)
     lw $a1,0xbc($s3)
 1:  original 0x088c73e4
+2:  .word 0xada00000 + (marker_active-8b)
+    original 0x088c73e4
 
 .global vehicle_loco
 vehicle_loco:
     layout_b 1f
-    lw $t0,0x140($s3)
-    addiu $t1,$zero,1
-    bne $t0,$t1,1f
+    move $t6,$ra
+    bal 8f
     nop
+8:  .word 0x8fe80000 + (marker_active-8b)
+    beqz $t0,1f
+    move $ra,$t6
     jr $ra
     move $v0,$zero
 1:  original 0x088c73e4
@@ -316,6 +363,8 @@ remaining:
 .global prompt_flags
 prompt_flags:
     .word 0                     # bit 0 modern on foot, bit 1 modern driving
+foot_layout_b:
+    .word 0
 vehicle_layout_b:
     .word 0
 marker_active:
@@ -428,6 +477,78 @@ help_text:
 8:  .word 0x8feb0000 + ((prompt_flags-8b) & 0xffff)
     lw $t4,0xe0($s1)
     ext $t4,$t4,16,11
+    andi $t6,$t3,4
+    beqz $t6,help_modern
+    nop
+    .word 0x8fed0000 + ((foot_layout_b-8b) & 0xffff)
+    beqz $t5,help_vehicle
+    addiu $t5,$t4,-5
+    sltiu $t5,$t5,2
+    bnez $t5,help_custom_aim
+    addiu $t5,$t4,-7
+    sltiu $t5,$t5,2
+    bnez $t5,help_shoot
+    addiu $t5,$t4,-9
+    sltiu $t5,$t5,2
+    bnez $t5,help_jump
+    addiu $t5,$t4,-40
+    beqz $t5,help_weapon
+    addiu $t5,$t4,-11
+    beqz $t5,help_dodge
+    addiu $t5,$t4,-56
+    sltiu $t5,$t5,2
+    bnez $t5,help_dodge
+    addiu $t5,$t4,-45
+    sltiu $t5,$t5,2
+    beqz $t5,help_vehicle
+    addiu $t1,$zero,0xa3
+.global glyph_loco
+glyph_loco:
+    addiu $t3,$zero,0xb3
+    b help_single
+    nop
+help_shoot:
+    addiu $t1,$zero,0xb1
+.global glyph_shoot
+glyph_shoot:
+    addiu $t3,$zero,0xb1
+    b help_single
+    nop
+help_jump:
+    addiu $t1,$zero,0xa5
+.global glyph_jump
+glyph_jump:
+    addiu $t3,$zero,0xa5
+    b help_single
+    nop
+help_weapon:
+    addiu $t1,$zero,0xb6
+    addiu $t2,$zero,0xbc
+.global glyph_previous
+glyph_previous:
+    addiu $t3,$zero,0xb6
+.global glyph_next
+glyph_next:
+    addiu $t4,$zero,0xbc
+    b help_scan
+    nop
+help_custom_aim:
+    addiu $t1,$zero,0xa2
+.global glyph_aim
+glyph_aim:
+    addiu $t3,$zero,0xa2
+    b help_single
+    nop
+help_dodge:
+    addiu $t1,$zero,0xa5
+.global glyph_dodge
+glyph_dodge:
+    addiu $t3,$zero,0xaf
+help_single:
+    move $t2,$t1
+    b help_scan
+    move $t4,$t3
+help_modern:
     addiu $t5,$t4,-5
     sltiu $t5,$t5,2
     beqz $t5,help_vehicle
@@ -439,6 +560,7 @@ help_text:
     b help_scan
     move $t4,$t3
 help_vehicle:
+    andi $t6,$t3,8
     andi $t3,$t3,2
     beqz $t3,help_done
     nop
@@ -451,14 +573,28 @@ help_vehicle:
     beq $t4,$t5,help_drive
     addiu $t1,$zero,0xa5
     sltiu $t5,$t4,2
+    movn $t6,$zero,$t5
     subu $t2,$t1,$t5            # 19/20 Cross and Circle, 22/23 Cross only
     addiu $t3,$zero,0xa3
-    b help_scan
+.global glyph_stunt
+glyph_stunt:
+    addiu $t5,$zero,0xb1
+    movn $t3,$t5,$t6
     move $t4,$t3
+.global glyph_exit
+glyph_exit:
+    addiu $t6,$zero,0xa3
+    sltiu $t5,$t2,0xa5
+    b help_scan
+    movn $t4,$t6,$t5
 help_drive:
     addiu $t1,$zero,0xb8
     addiu $t2,$zero,0xba
+.global glyph_throttle
+glyph_throttle:
     addiu $t3,$zero,0xa5
+.global glyph_brake
+glyph_brake:
     addiu $t4,$zero,0xa2
 help_scan:
     move $t0,$a0
@@ -478,3 +614,90 @@ help_advance:
 help_done:
     restore_prompt
     original 0x0884dfe0
+
+# Read the native L action in place of shootdodge, preserving all edges.
+.macro to_query name,field,query
+.global \name
+\name:
+    layout_b 1f
+    .global key_\name
+key_\name:
+    lw $a1,\field($s3)
+1:  original \query
+.endm
+to_query to_dodge_down,0xc8,0x088c73b0
+to_query to_dodge_press,0xc8,0x088c73e4
+to_query to_dodge_release,0xc8,0x088c7424
+to_query to_power,0xfc,0x088c7464
+
+# Triangle requests the weapon controller's existing reload command.
+# D-pad up (operate_up) supplies both the Loco edge and its pressure.
+.global to_loco
+to_loco:
+    move $t6,$ra
+    bal 8f
+    nop
+8:  move $t5,$ra
+    move $ra,$t6
+    .word 0xada00000 + ((foot_layout_b-8b) & 0xffff)
+    layout_b 2f
+    addiu $t1,$zero,1
+    .word 0xada90000 + ((foot_layout_b-8b) & 0xffff)
+.global entry_guard
+entry_guard:
+    .word 0x8da80000 + ((marker_active-8b) & 0xffff)
+    bnez $t0,3f
+    lw $t0,0x12c($s3)
+    bnez $t0,3f
+    nop
+    addiu $sp,$sp,-32
+    sw $ra,28($sp)
+    callgame 0x088c73e4
+.global key_reload_foot
+key_reload_foot:
+    lw $a1,0xbc($s3)
+    beqz $v0,1f
+    lw $a0,0x1c($s3)
+    callgame 0x088c73b0
+    lw $a1,0xcc($s3)
+    bnez $v0,1f
+    lw $a1,0x28($s3)
+    beqz $a1,1f
+    nop
+    lw $a0,4($a1)
+    beqz $a0,1f
+    addiu $a2,$zero,-43
+    callgame 0x08870fcc
+    move $a3,$zero
+1:  lw $ra,28($sp)
+    addiu $sp,$sp,32
+3:  lw $a0,0x1c($s3)
+    move $t6,$ra
+    bal 8f
+    nop
+8:  .word 0x8feb0000 + ((marker_active-8b) & 0xffff)
+    move $ra,$t6
+.global loco_guard
+loco_guard:
+    move $t0,$zero
+    bnez $t0,4f
+    nop
+.global key_loco
+key_loco:
+    lw $a1,0xfc($s3)
+2:  original 0x088c73e4
+4:  jr $ra
+    move $v0,$zero
+
+# Independent Custom queries. Leave native interaction and quick-select alone.
+to_query custom_jump,0x84,0x088c73e4
+to_query custom_prev,0xac,0x088c73e4
+to_query custom_next,0xa8,0x088c73e4
+to_query custom_aim,0x94,0x088c73b0
+to_query custom_aim_press,0x94,0x088c73e4
+to_query custom_aim_release,0x94,0x088c7424
+to_query custom_aim_power,0x94,0x088c7464
+to_query custom_shoot,0x98,0x088c73b0
+to_query custom_release,0x98,0x088c7424
+driving custom_cycle,0xa8,0x088c73e4
+driving custom_car_release,0x98,0x088c7424

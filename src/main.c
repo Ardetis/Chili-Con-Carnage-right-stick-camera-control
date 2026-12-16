@@ -38,7 +38,7 @@ static u32 mapped(u32 pc) {
 #include "../modern.h"
 
 #include "disc.h"
-PSP_MODULE_INFO("ChiliDualAnalog", PSP_MODULE_KERNEL, 1, 4);
+PSP_MODULE_INFO("ChiliDualAnalog", PSP_MODULE_KERNEL, 1, 5);
 
 _Static_assert(offsetof(SceModule2, text_addr)==0x6c, "Adrenaline module ABI");
 _Static_assert(offsetof(SceModule2, segmentaddr)==0x80, "Adrenaline segments");
@@ -223,9 +223,14 @@ static void install_image(u32 base, const SceModule2 *m) {
     }
     if (vehicle_b && (bad=drive_mismatch(base))) {
         log_word("Vehicle signature mismatch, keeping original",bad,0);
-        vehicle_b=0;
+        vehicle_b=to_vehicle=custom_vehicle=0;
     }
-    log_word("Modern Vehicle B",vehicle_b,0);
+    if ((bad=to_mismatch(base))) { log_word("TO signature mismatch",bad,0); return; }
+    log_word("Custom on foot",custom_foot,0);
+    log_word("Custom vehicle",custom_vehicle,0);
+    log_word("TO on foot",to_foot && !custom_foot,0);
+    log_word("TO vehicle",to_vehicle && !custom_vehicle,0);
+    log_word("Modern Vehicle B",vehicle_b && !to_vehicle,0);
     if (vehicle_camera && camera_mismatch(base)) {
         log_word("Driving camera signature mismatch",AT(base,CAMERA_SITE),0);
         vehicle_camera=0;
@@ -263,6 +268,7 @@ static void install_image(u32 base, const SceModule2 *m) {
     log_word("User stubs",stubs,0);
     int state=pspSdkDisableInterrupts();
     bad=mismatch(base);
+    if (!bad) bad=to_mismatch(base);
     if (!bad && modern_controls) bad=button_mismatch(base);
     if (!bad && dynamic_prompts) bad=prompt_mismatch(base);
     if (!bad && vehicle_camera) bad=camera_mismatch(base);
@@ -307,7 +313,7 @@ int module_start(SceSize size, void *args) {
     emulator=sceIoDevctl("kemulator:",3,NULL,0,NULL,0)==0;
 #endif
     const char *path=load_config(emulator);
-    log_word("Chili Dual Analog v1.4.0 started",1,1);
+    log_word("Chili Dual Analog v1.5.0 started",1,1);
     log_word(path,0,0);
     log_word("Active",plugin_active,0);
     if (!plugin_active) return 0;

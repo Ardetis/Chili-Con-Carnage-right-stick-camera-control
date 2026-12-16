@@ -17,7 +17,8 @@ typedef int (*STMOD_HANDLER)(SceModule2 *);
 #define PSP_O_CREAT 4
 #define PSP_O_TRUNC 8
 #define PSP_O_APPEND 16
-static int test_modern, test_vehicle, test_camera, log_opens;
+static int test_custom;
+static int test_to, test_drive_to, test_modern, test_vehicle, test_camera, log_opens;
 static int test_prompts=1;
 static const char *custom_ini;
 static u32 expected_size, origin;
@@ -57,6 +58,7 @@ static int sceIoOpen(const char *p,int flags,int perm) {
     assert(!locked);
     if (strstr(p,".ini") && missing_ini) return -1;
     if (strstr(p,"PARAM.SFO")) return 4;
+    if (strstr(p,"_custom.ini")) return 5;
     if (strstr(p,".ini")) return 2;
     assert(strstr(p,"ccc_remastered.log"));
     ++log_opens;
@@ -64,6 +66,15 @@ static int sceIoOpen(const char *p,int flags,int perm) {
 }
 static int sceIoRead(int fd,void *buf,int n) {
     if (fd==4) { assert(n>=sfo_length); memcpy(buf,sfo_image,sfo_length); return sfo_length; }
+    if (fd==5) {
+        const char cfg[]="[OnFoot]\nShoot=Square\nShootDodge=Cross\nJump=L\nHeadshot=R\n"
+            "Reload=Up\nLoco=Triangle\nPreviousWeapon=Right\nNextWeapon=Left\n"
+            "[Vehicle]\nAccelerate=Square\nBrake=Cross\nHandbrake=Triangle\nExit=Circle\n"
+            "Shoot=R\nReload=Right\nChangeWeapon=Left\nStuntExit=L+Circle\n";
+        assert(n>(int)sizeof cfg);
+        memcpy(buf,cfg,sizeof cfg);
+        return sizeof cfg-1;
+    }
     const char ini[]="[Camera]\r\nHorizontalSensitivity=125\nVerticalSensitivity=80\nInvertX=1\nInvertY=1\nDeadzone=15\n";
     assert(fd==2 && (unsigned)n>=sizeof ini);
     if (custom_ini) {
@@ -75,13 +86,17 @@ static int sceIoRead(int fd,void *buf,int n) {
     if (test_camera && test_modern) strcat(buf,"[Vehicle]\nRightStickCamera=1\nAutoCenter=1\nAutoCenterDelayMs=750\nInvertX=0\nInvertY=1\n");
     else if (test_camera) strcat(buf,"[Vehicle]\nRightStickCamera=1\nAutoCenter=0\n");
     if (test_vehicle) strcat(buf,"[Vehicle]\nLayout=ModernB\n");
-    if (test_prompts && (test_vehicle || test_modern)) strcat(buf,"[Controls]\nDynamicPrompts=1\n");
+    if (test_prompts && (test_vehicle || test_modern || test_to)) strcat(buf,"[Controls]\nDynamicPrompts=1\n");
+    if (test_to) strcat(buf,"[Controls]\nLayout=TO\nModernControls=1\n");
+    if (test_drive_to) strcat(buf,"[Vehicle]\nLayout=TO\n");
+    if (test_custom && test_to) strcat(buf,"[Controls]\nLayout=Custom\n");
+    if (test_custom && test_drive_to) strcat(buf,"[Vehicle]\nLayout=Custom\n");
     if (test_modern) strcat(buf,"[Controls]\nModernControls=1\n");
     strcat(buf,"[Plugin]\nActive = 1 ; enabled\nLogging = 0\n");
     return strlen(buf);
 }
 static void sceIoWrite(int fd,const void *buf,int n) {
-    static const char marker[]="Chili Dual Analog v1.4.0 started";
+    static const char marker[]="Chili Dual Analog v1.5.0 started";
     assert(fd==3 && !locked);
     if (n==(int)sizeof marker-1 && !memcmp(buf,marker,sizeof marker-1)) ++logged;
 }

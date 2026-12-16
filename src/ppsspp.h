@@ -25,7 +25,7 @@ static void patch_emulator(u32 base) {
         (u32)direct_diveL,(u32)direct_runL,(u32)direct_runR,
         (u32)direct_mountRight,(u32)direct_mountLeft,(u32)direct_mountDown,(u32)direct_mountUp,
         (u32)direct_driveX,(u32)direct_driveY};
-    if (mismatch(base) || (modern_controls && button_mismatch(base))) return;
+    if (mismatch(base) || to_mismatch(base) || (modern_controls && button_mismatch(base))) return;
     if (vehicle_b && drive_mismatch(base)) return;
     if (vehicle_camera && camera_mismatch(base)) return;
     if (dynamic_prompts && prompt_mismatch(base)) return;
@@ -35,7 +35,7 @@ static void patch_emulator(u32 base) {
     sceKernelIcacheInvalidateRange((void*)AT(base,0x08b75500),0x700);
     if (EXTRA_COUNT) {
         sceKernelIcacheInvalidateRange(button_code,sizeof button_code);
-        sceKernelIcacheInvalidateRange((void*)AT(base,0x08b70e80),0x800);
+        sceKernelIcacheInvalidateRange((void*)AT(base,0x08b70e80),0x1200);
     }
     if (PROMPT_COUNT) {
         sceKernelIcacheInvalidateRange((void*)AT(base,HELP_SITE),8);

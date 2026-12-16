@@ -33,17 +33,27 @@ static void test(FILE *fp, u32 b) {
             *ptr(pc+d)^=1; assert(drive_mismatch(b)==pc); *ptr(pc+d)^=1;
         }
     }
-    expected_size=16*(actions-1)+(test_modern || test_vehicle || test_camera ? sizeof modern_code : 0);
+    expected_size=16*(actions-1)+(test_to || test_modern || test_vehicle || test_camera ? sizeof modern_code : 0);
     u32 help=AT(b,HELP_SITE),marker=AT(b,MARKER_SITE);
     _sw(_lw(help)+(b>>2),help);
     assert(!prompt_mismatch(b));
     *ptr(help)^=1; assert(prompt_mismatch(b)==help); *ptr(help)^=1;
-    int expected=test_prompts*((test_modern || test_vehicle)+test_vehicle)+test_camera+COUNT+4*(actions-1)+(test_modern ? BUTTON_COUNT : 0)+(test_vehicle ? DRIVE_COUNT+2 : 0)
-        +(test_modern || test_vehicle || test_camera ? sizeof(modern_code)/4 : 0);
+    int expected=test_custom*(14*test_to+2*test_drive_to)+test_to*(12-test_vehicle)+test_drive_to+test_prompts*((test_to || test_modern || test_vehicle)+test_vehicle)+test_camera+COUNT+4*(actions-1)+(test_modern ? BUTTON_COUNT : 0)+(test_vehicle ? DRIVE_COUNT+2 : 0)
+        +(test_to || test_modern || test_vehicle || test_camera ? sizeof(modern_code)/4 : 0);
     for (unsigned i=0;i<=BUTTON_COUNT;i++) {
         u32 pc=AT(b,i==BUTTON_COUNT ? 0x08b7404c : buttons[i].site);
         assert((_lw(pc)>>26)==3);
         _sw(_lw(pc)+(b>>2),pc);
+    }
+    for (unsigned i=0;i<=TO_FOOT_COUNT;i++) {
+        u32 pc=AT(b,total[i].site);
+        u32 jal=0x0c000000u|(AT(b,total[i].original)>>2);
+        if (_lw(pc)!=jal) { assert(_lw(pc)==jal-(b>>2)); _sw(jal,pc); }
+    }
+    for (unsigned i=0;i<CUSTOM_FOOT_COUNT+2;i++) {
+        u32 pc=AT(b,custom_calls[i].site);
+        u32 jal=0x0c000000u|(AT(b,custom_calls[i].original)>>2);
+        if (_lw(pc)!=jal) { assert(_lw(pc)==jal-(b>>2)); _sw(jal,pc); }
     }
     u32 cam=AT(b,CAMERA_SITE);
     assert(!camera_mismatch(b));
@@ -94,7 +104,7 @@ static void test(FILE *fp, u32 b) {
             assert(_lw(STUBS+16*(actions-1)+4*i)==word+((b-REF)>>2)-(delta>>2));
         }
     }
-    if (test_prompts && (test_vehicle || test_modern)) {
+    if (test_prompts && (test_vehicle || test_modern || test_to)) {
         u32 code=STUBS+16*(actions-1);
         assert(_lw(help)==(0x0c000000u|((code+MOD_help_text)>>2)));
         if (test_vehicle) assert(_lw(marker)==(0x08000000u|((code+MOD_marker_draw)>>2)));
@@ -102,6 +112,32 @@ static void test(FILE *fp, u32 b) {
     } else {
         assert(_lw(marker)==0x8e240084u);
         assert(_lw(help)==(0x0c000000u|(AT(b,0x0884dfe0u)>>2)));
+    }
+    assert(to_foot==test_to && to_vehicle==test_drive_to && modern_controls==test_modern);
+    for (unsigned i=TO_START;i<TO_END;i++) {
+        u32 pc=AT(b,total[i].site);
+        u32 target=STUBS+16*(actions-1)+total[i].offset;
+        assert(_lw(pc)==(0x0c000000u|(target>>2)));
+        if (total[i].offset==MOD_to_fire) memcpy(vehicle+(pc-AT(b,0x08b73918)),ptr(pc),4);
+    }
+    assert(custom_foot==(test_custom && test_to) && custom_vehicle==(test_custom && test_drive_to));
+    for (unsigned i=CUSTOM_START;i<CUSTOM_END;i++) {
+        u32 pc=AT(b,custom_calls[i].site), target=STUBS+16*(actions-1)+custom_calls[i].offset;
+        assert(_lw(pc)==(0x0c000000 | (target>>2)));
+        if (i>=CUSTOM_FOOT_COUNT) memcpy(vehicle+(pc-AT(b,0x08b73918)),ptr(pc),4);
+    }
+    if (custom_foot && custom_vehicle) {
+        u32 code=STUBS+16*(actions-1);
+        assert(_lw(code+MOD_key_custom_aim)==0x8e650098);
+        assert(_lw(code+MOD_key_exit)==0x8e45010c);
+        assert(_lw(code+MOD_key_custom_cycle)==0x8e4500ac);
+        assert(_lw(code+MOD_fire_guard)==0);
+        assert((_lw(code+MOD_glyph_exit)&255)==0xa4 && (_lw(code+MOD_glyph_aim)&255)==0xb1);
+#ifdef EXPORT_TEST_BINDINGS
+        FILE *out=fopen("build/bindings.bin","wb"); assert(out);
+        assert(fwrite(ptr(code),1,sizeof modern_code,out)==sizeof modern_code);
+        fclose(out);
+#endif
     }
     assert(vehicle_b==test_vehicle && vehicle_camera==test_camera);
     if (test_camera) {
@@ -122,7 +158,10 @@ static void test(FILE *fp, u32 b) {
     }
     if (test_vehicle) for (unsigned i=0;i<DRIVE_COUNT;i++) {
         u32 pc=AT(b,driving[i].site);
-        u32 target=STUBS+16*(actions-1)+driving[i].offset;
+        unsigned offset=driving[i].offset;
+        if (test_drive_to && offset==MOD_stunt_down) offset=MOD_to_stunt_down;
+        if (test_to && offset==MOD_vehicle_loco) offset=MOD_to_loco;
+        u32 target=STUBS+16*(actions-1)+offset;
         assert(_lw(pc)==(0x0c000000 | (target>>2)));
         if (pc>=AT(b,0x08b73918)) memcpy(vehicle+(pc-AT(b,0x08b73918)),ptr(pc),4);
     }
@@ -251,6 +290,16 @@ int main(int argc,char **argv) {
     test_camera=1; test_vehicle=0; test(f,REF); test(f,REF+0x10000);
     test_vehicle=test_modern=1; test(f,REF); test(f,REF+0x10000);
     test_prompts=0; test(f,REF); test(f,REF+0x10000);
+    test_prompts=test_to=test_drive_to=1; test_modern=0;
+    test(f,REF); test(f,REF+0x10000);
+    test_drive_to=test_vehicle=test_camera=0; test(f,REF);
+    test_to=0; test_drive_to=test_vehicle=test_modern=1; test(f,REF);
+    test_custom=1; test(f,REF);
+    test_modern=0; test_to=1; test(f,REF+0x10000); test(f,REF);
+    test_drive_to=test_vehicle=0; test(f,REF);
+    char invalid[]="[OnFoot]\nShoot=R\nShoot=R\n[Vehicle]\nAccelerate=Cross\n";
+    custom_foot=custom_vehicle=1; parse_bindings(invalid);
+    assert(!custom_foot && !custom_vehicle);
     char overrides[]="[Vehicle]\nInvertX=1\nInvertY=0\nAutoCenterDelayMs=10000\n[Camera]\nInvertY=1";
     parse(overrides);
     assert(vehicle_gain_x==-1 && vehicle_gain_y==1 && camera.x==1 && camera.y==-1 && center_delay_seconds==10);
