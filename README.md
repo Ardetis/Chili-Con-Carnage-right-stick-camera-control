@@ -2,7 +2,7 @@
 
 One PRX for **Chili Con Carnage** on PPSSPP and PS Vita with Adrenaline. Move and strafe with the left stick and control the camera with the right stick. The right stick also aims during mounted sequences such as Nice Wheels. Driving uses the original buttons and a right-stick camera by default.
 
-Supports **Europe (ULES-00629 v1.00)** and **USA (ULUS-10216 v1.02)**. The same PRX selects the matching layout automatically. Earlier versions were tested on Vita with Adrenaline. TO and Custom have passed host tests for both regions. Vita gameplay testing for these layouts is pending.
+Supports **Europe (ULES-00629 v1.00)** and **USA (ULUS-10216 v1.02)**. The same PRX selects the matching layout automatically.
 
 > **AI disclosure** — AI was used to help develop this plugin.
 
