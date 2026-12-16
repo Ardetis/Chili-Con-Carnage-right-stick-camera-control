@@ -1,3 +1,10 @@
+    // Mounted aim reads right first. Vertical aim selects either look or run.
+    {0x08b72cc0,0x088c7464,0,mountRight},
+    {0x08b72cd8,0x088c7464,0,mountLeft},
+    {0x08b72e44,0x088c7464,0,mountDown},
+    {0x08b72eac,0x088c7464,0,mountUp},
+    {0x08b73304,0x088c7464,0,mountUp},
+    {0x08b73348,0x088c7464,0,mountDown},
     // Skip missing-ID fallbacks. For BLTZL annul the delay slot with BNEL zero,zero.
     {0x08b755d0,0x04a006f1,0,0},
     {0x08b75628,0x04a006d2,0,0},

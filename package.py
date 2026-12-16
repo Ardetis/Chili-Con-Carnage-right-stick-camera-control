@@ -6,9 +6,10 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 root = Path(__file__).resolve().parent
 output = root / "build"
-version = "ccc_remastered-v1.3.0"
+version = "ccc_remastered-v1.4.0"
 docs = ["README.md", "LICENSE", "Chili-PC-LICENSE.txt"]
 sources = docs + [
+    "docs/ChiliDualAnalog-Controls.md", "docs/ChiliDualAnalog-Controls.pdf",
     ".github/workflows/build.yml", ".gitignore", "build_modern.py", "config.c", "input.h", "modern.S",
     "modern.h", "modern_code.h", "sites.inc", "verify.py", "plugin.ini",
     "package.py", "src/Makefile", "src/check.py", "src/ccc_remastered.ini",

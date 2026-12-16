@@ -11,21 +11,39 @@ DIRECT(diveR)
 DIRECT(diveL)
 DIRECT(runL)
 DIRECT(runR)
+DIRECT(mountRight)
+DIRECT(mountLeft)
+DIRECT(mountDown)
+DIRECT(mountUp)
+DIRECT(driveX)
+DIRECT(driveY)
 #undef DIRECT
 
 static void patch_emulator(u32 base) {
     const u32 targets[actions]={0,(u32)direct_up,(u32)direct_down,
         (u32)direct_left,(u32)direct_right,(u32)direct_diveR,
-        (u32)direct_diveL,(u32)direct_runL,(u32)direct_runR};
+        (u32)direct_diveL,(u32)direct_runL,(u32)direct_runR,
+        (u32)direct_mountRight,(u32)direct_mountLeft,(u32)direct_mountDown,(u32)direct_mountUp,
+        (u32)direct_driveX,(u32)direct_driveY};
     if (mismatch(base) || (modern_controls && button_mismatch(base))) return;
+    if (vehicle_b && drive_mismatch(base)) return;
+    if (vehicle_camera && camera_mismatch(base)) return;
+    if (dynamic_prompts && prompt_mismatch(base)) return;
     patch_game(base,targets,(u32)button_code);
     sceKernelDcacheWritebackAll();
+    sceKernelIcacheInvalidateRange((void*)AT(base,0x08b72c80),0x700);
     sceKernelIcacheInvalidateRange((void*)AT(base,0x08b75500),0x700);
-    if (modern_controls) {
+    if (EXTRA_COUNT) {
         sceKernelIcacheInvalidateRange(button_code,sizeof button_code);
         sceKernelIcacheInvalidateRange((void*)AT(base,0x08b70e80),0x800);
     }
-    log_word(INSTALL_LABEL,COUNT+(modern_controls ? BUTTON_COUNT : 0),0);
+    if (PROMPT_COUNT) {
+        sceKernelIcacheInvalidateRange((void*)AT(base,HELP_SITE),8);
+        if (vehicle_b) sceKernelIcacheInvalidateRange((void*)AT(base,MARKER_SITE),8);
+    }
+    if (vehicle_camera) sceKernelIcacheInvalidateRange((void*)AT(base,CAMERA_SITE),8);
+    if (vehicle_b) sceKernelIcacheInvalidateRange((void*)AT(base,0x08b73d00),0x1300);
+    log_word(INSTALL_LABEL,COUNT+EXTRA_COUNT,0);
 }
 
 // As in Kethen's GT PSP plugin, locate the game by its module name.

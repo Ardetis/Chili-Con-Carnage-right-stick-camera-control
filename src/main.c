@@ -24,6 +24,8 @@ static u32 mapped(u32 pc) {
     if (!europe) return pc;
     if (pc>=0x08b70e80 && pc<=0x08b75b10) return pc-0x20cc;
     if (pc>=0x088c73b0 && pc<=0x088c74a4) return pc-0xac;
+    if (pc==0x088ec024 || pc==0x088ec02c || pc==0x088f3e50) return pc-0x228;
+    if (pc==0x0884dfe0) return pc-0x8c;
     if (pc==0x08870fcc) return pc-0x8c;
     if (pc>=0x08d99154 && pc<=0x08d9915c) return pc-0x3df8;
     if (pc==0x08dfb9bc || pc==0x08dfb9cc || pc==0x08df2650) return pc-0x3e00;
@@ -36,7 +38,7 @@ static u32 mapped(u32 pc) {
 #include "../modern.h"
 
 #include "disc.h"
-PSP_MODULE_INFO("ChiliDualAnalog", PSP_MODULE_KERNEL, 1, 3);
+PSP_MODULE_INFO("ChiliDualAnalog", PSP_MODULE_KERNEL, 1, 4);
 
 _Static_assert(offsetof(SceModule2, text_addr)==0x6c, "Adrenaline module ABI");
 _Static_assert(offsetof(SceModule2, segmentaddr)==0x80, "Adrenaline segments");
@@ -82,10 +84,44 @@ static u32 chiliDiveL(void) { return half_axis(dive[snapshot&255],1); }
 static u32 chiliRunL(void)  { return half_axis(strafe[snapshot&255],1); }
 static u32 chiliRunR(void)  { return half_axis(strafe[snapshot&255],0); }
 
-enum Action { none, up, down, left, right, diveR, diveL, runL, runR, actions };
+// Separate from the on-foot snapshot. Mounted aim integrates input linearly.
+// Use the left stick only when both right axes are inside the deadzone.
+static u32 mountedX, mountedY;
+static u32 chiliMountRight(void) {
+    SceCtrlData pad;
+    mountedX=mountedY=0;
+    if (peek(&pad)>0) {
+        const u8 *p=(const u8 *)&pad;
+        mountedX=mounted_x[p[10]];
+        mountedY=mounted_y[p[11]];
+        if (!mounted_left[p[10]] && !mounted_left[p[11]]) {
+            mountedX=mounted_left[p[8]];
+            mountedY=mounted_left[p[9]];
+        }
+    }
+    return half_axis(mountedX,0);
+}
+static u32 chiliMountLeft(void) { return half_axis(mountedX,1); }
+static u32 chiliMountDown(void) { return half_axis(mountedY,0); }
+static u32 chiliMountUp(void) { return half_axis(mountedY,1); }
+
+// Both axes use one pad sample. No mounted or on-foot fallback while driving.
+static u32 drivePitch;
+static u32 chiliDriveYaw(void) {
+    SceCtrlData pad;
+    drivePitch=0;
+    if (peek(&pad)<=0) return 0;
+    const u8 *p=(const u8 *)&pad;
+    drivePitch=drive_pitch[p[11]];
+    return drive_yaw[p[10]];
+}
+static u32 chiliDrivePitch(void) { return drivePitch; }
+
+enum Action { none, up, down, left, right, diveR, diveL, runL, runR, mountRight, mountLeft, mountDown, mountUp, driveX, driveY, actions };
 static u32 (*const handlers[actions])(void) = {
     NULL, chiliUp, chiliDown, chiliLeft, chiliRight, chiliDiveR, chiliDiveL,
-    chiliRunL, chiliRunR
+    chiliRunL, chiliRunR, chiliMountRight, chiliMountLeft, chiliMountDown, chiliMountUp,
+    chiliDriveYaw, chiliDrivePitch
 };
 // Only this integer selector crosses the syscall boundary.
 u32 chiliPressure(u32 index) {
@@ -123,7 +159,9 @@ static u32 mismatch(u32 base) {
         u32 expected=e->original;
         if (e->action) {
             expected=0x0c000000 | (AT(base,expected)>>2);
-            if (_lw(pc-4)!=0xafa500c4 || _lw(pc+4)!=0x8e24001c) return pc;
+            if (e->action>=mountRight) {
+                if (_lw(pc-4)!=0xafa50004 || _lw(pc+4)!=0x8e84001c) return pc;
+            } else if (_lw(pc-4)!=0xafa500c4 || _lw(pc+4)!=0x8e24001c) return pc;
         }
         if (_lw(pc)!=expected) return pc;
     }
@@ -141,7 +179,7 @@ static int supported(const SceModule2 *m) {
 }
 
 static void patch_game(u32 base, const u32 targets[actions], u32 buttons_addr) {
-    if (modern_controls) install_buttons(base,buttons_addr);
+    if (EXTRA_COUNT) install_buttons(base,buttons_addr,targets[driveX],targets[driveY]);
     game=base;
     for (unsigned i=0;i<COUNT;++i) {
         const Edit *e=&edits[i];
@@ -183,6 +221,21 @@ static void install_image(u32 base, const SceModule2 *m) {
         log_word("Rejected button signature",bad,0);
         return;
     }
+    if (vehicle_b && (bad=drive_mismatch(base))) {
+        log_word("Vehicle signature mismatch, keeping original",bad,0);
+        vehicle_b=0;
+    }
+    log_word("Modern Vehicle B",vehicle_b,0);
+    if (vehicle_camera && camera_mismatch(base)) {
+        log_word("Driving camera signature mismatch",AT(base,CAMERA_SITE),0);
+        vehicle_camera=0;
+    }
+    log_word("Driving camera",vehicle_camera,0);
+    if (dynamic_prompts && prompt_mismatch(base)) {
+        log_word("HUD signature mismatch",prompt_mismatch(base),0);
+        dynamic_prompts=0;
+    }
+    log_word("Dynamic prompt sites",PROMPT_COUNT,0);
     build_tables();
 #ifndef CHILI_HOST_TEST
     if (emulator) {
@@ -192,9 +245,9 @@ static void install_image(u32 base, const SceModule2 *m) {
 #endif
     int id=sceKernelQuerySystemCall((void *)chiliPressure);
     if (id<=0 || id>=0xfffff) { log_word("Rejected syscall",id,0); return; }
-    // Kethen uses executable stubs in the PSP user partition. Keep all eight
+    // Kethen uses executable stubs in the PSP user partition. Keep all
     // together, with an explicit integer-to-float ABI conversion on return.
-    const u32 bytes=(actions-1)*16 + (modern_controls ? sizeof modern_code : 0);
+    const u32 bytes=(actions-1)*16 + (EXTRA_COUNT ? sizeof modern_code : 0);
     int block=sceKernelAllocPartitionMemory(PSP_MEMORY_PARTITION_USER,"ChiliDualAnalog",
                                            PSP_SMEM_High,bytes,NULL);
     if (block<0) { log_word("No stub memory",block,0); return; }
@@ -211,6 +264,9 @@ static void install_image(u32 base, const SceModule2 *m) {
     int state=pspSdkDisableInterrupts();
     bad=mismatch(base);
     if (!bad && modern_controls) bad=button_mismatch(base);
+    if (!bad && dynamic_prompts) bad=prompt_mismatch(base);
+    if (!bad && vehicle_camera) bad=camera_mismatch(base);
+    if (!bad && vehicle_b) bad=drive_mismatch(base);
     if (!bad) {
         u32 targets[actions]={0};
         for (u32 i=1;i<actions;++i) {
@@ -231,7 +287,7 @@ static void install_image(u32 base, const SceModule2 *m) {
         log_word("Changed signature",bad,0);
         return;
     }
-    log_word(INSTALL_LABEL,COUNT+(modern_controls ? BUTTON_COUNT : 0),0);
+    log_word(INSTALL_LABEL,COUNT+EXTRA_COUNT,0);
 }
 
 static int on_start(SceModule2 *m) {
@@ -251,7 +307,7 @@ int module_start(SceSize size, void *args) {
     emulator=sceIoDevctl("kemulator:",3,NULL,0,NULL,0)==0;
 #endif
     const char *path=load_config(emulator);
-    log_word("Chili Dual Analog v1.3.0 started",1,1);
+    log_word("Chili Dual Analog v1.4.0 started",1,1);
     log_word(path,0,0);
     log_word("Active",plugin_active,0);
     if (!plugin_active) return 0;

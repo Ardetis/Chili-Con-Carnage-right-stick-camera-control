@@ -17,10 +17,11 @@ typedef int (*STMOD_HANDLER)(SceModule2 *);
 #define PSP_O_CREAT 4
 #define PSP_O_TRUNC 8
 #define PSP_O_APPEND 16
-static int test_modern, log_opens;
+static int test_modern, test_vehicle, test_camera, log_opens;
+static int test_prompts=1;
 static const char *custom_ini;
 static u32 expected_size, origin;
-static u8 memory[0x600000], stubs_image[1024], sfo_image[1024];
+static u8 memory[0x600000], stubs_image[8192], sfo_image[1024];
 static int sfo_length, digital, locked, alloc_fail, logged, released;
 static u32 STUBS;
 #define PSP_MEMORY_PARTITION_USER 2
@@ -40,7 +41,7 @@ static void pspSdkEnableInterrupts(int v) { assert(locked && v==9); locked=0; }
 static int writes, flushes, reads, missing_ini, invalid, chained, k1=42;
 static SceCtrlData testpad;
 static u8 *ptr(u32 a) {
-    if (a>=STUBS && a<=STUBS+1020) return stubs_image+(a-STUBS);
+    if (a>=STUBS && a<=STUBS+sizeof stubs_image-4) return stubs_image+(a-STUBS);
     assert(a-origin<=sizeof memory-4);
     return memory+(a-origin);
 }
@@ -71,12 +72,16 @@ static int sceIoRead(int fd,void *buf,int n) {
         return strlen(custom_ini);
     }
     memcpy(buf,ini,sizeof ini);
+    if (test_camera && test_modern) strcat(buf,"[Vehicle]\nRightStickCamera=1\nAutoCenter=1\nAutoCenterDelayMs=750\nInvertX=0\nInvertY=1\n");
+    else if (test_camera) strcat(buf,"[Vehicle]\nRightStickCamera=1\nAutoCenter=0\n");
+    if (test_vehicle) strcat(buf,"[Vehicle]\nLayout=ModernB\n");
+    if (test_prompts && (test_vehicle || test_modern)) strcat(buf,"[Controls]\nDynamicPrompts=1\n");
     if (test_modern) strcat(buf,"[Controls]\nModernControls=1\n");
     strcat(buf,"[Plugin]\nActive = 1 ; enabled\nLogging = 0\n");
     return strlen(buf);
 }
 static void sceIoWrite(int fd,const void *buf,int n) {
-    static const char marker[]="Chili Dual Analog v1.3.0 started";
+    static const char marker[]="Chili Dual Analog v1.4.0 started";
     assert(fd==3 && !locked);
     if (n==(int)sizeof marker-1 && !memcmp(buf,marker,sizeof marker-1)) ++logged;
 }

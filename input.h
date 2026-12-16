@@ -1,7 +1,9 @@
 #pragma once
 typedef struct { float x, y, zone; } Camera;
 extern Camera camera;
-extern int modern_controls;
+extern float vehicle_gain_x, vehicle_gain_y, center_delay_seconds;
+extern int dynamic_prompts;
+extern int modern_controls, vehicle_b, vehicle_camera, auto_center;
 extern int plugin_active, plugin_logging;
 const char *load_config(int emulator);
 

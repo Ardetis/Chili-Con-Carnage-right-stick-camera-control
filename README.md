@@ -1,14 +1,14 @@
-# Chili Con Carnage - Remastered Controls v1.3.0
+# Chili Con Carnage - Remastered Controls v1.4.0
 
-One PRX for **Chili Con Carnage** on PPSSPP and PS Vita with Adrenaline. Move and strafe with the left stick and control the camera with the right stick. Optional modern controls move headshot aiming to L while keeping the original vehicle and stunt controls.
+One PRX for **Chili Con Carnage** on PPSSPP and PS Vita with Adrenaline. Move and strafe with the left stick and control the camera with the right stick. The right stick also aims during mounted sequences such as Nice Wheels. Driving uses the original buttons and a right-stick camera by default.
 
-Supports **Europe (ULES-00629 v1.00)** and **USA (ULUS-10216 v1.02)**. The same PRX selects the matching layout automatically. Tested in PPSSPP on Windows and with the Adrenaline on a Vita.
+Supports **Europe (ULES-00629 v1.00)** and **USA (ULUS-10216 v1.02)**. The same PRX selects the matching layout automatically. Earlier versions were tested on Vita with Adrenaline. The new controls were tested in US gameplay on PPSSPP and in host tests for both regions.
 
 > **AI disclosure** — AI was used to help develop this plugin.
 
 ## Installation
 
-Download [ccc_remastered-v1.3.0.zip](https://github.com/Ardetis/Chili-Con-Carnage-right-stick-camera-control/releases/download/v1.3.0/ccc_remastered-v1.3.0.zip) and extract it. Both platforms (Adrenaline and PPSSPP) use the same `ccc_remastered.prx` and `ccc_remastered.ini`. The plugin detects PPSSPP at startup. Use a fresh game launch after installing or updating, since save states can retain old plugin code.
+Download [ccc_remastered-v1.4.0.zip](https://github.com/Ardetis/RemasteredControls_Chili-Con-Carnage_psp/releases/download/v1.4.0/ccc_remastered-v1.4.0.zip) and extract it. Both platforms (Adrenaline and PPSSPP) use the same `ccc_remastered.prx` and `ccc_remastered.ini`. The plugin detects PPSSPP at startup. Use a fresh game launch after installing or updating, since save states can retain old plugin code.
 
 ### PPSSPP
 
@@ -33,7 +33,7 @@ To disable the entire plugin, close Adrenaline and change the last digit of the 
 
 ## Configuration
 
-Edit `ccc_remastered.ini` in the installation folder for your platform and restart the game. **Upgrading from an earlier build?** Replace the old `[Plugin]` section with the one below. Preserve your camera and control settings. Only an explicit `Active = 1` enables the patch.
+Edit `ccc_remastered.ini` in the installation folder for your platform and restart the game. **Upgrading?** Back up your INI, install the new one and copy over your preferred settings. An older INI without the new keys leaves driving camera control and dynamic prompts disabled.
 
 ```ini
 [Plugin]
@@ -49,6 +49,15 @@ InvertY = 0
 
 [Controls]
 ModernControls = 1
+DynamicPrompts = 1
+
+[Vehicle]
+Layout = Original
+RightStickCamera = 1
+AutoCenter = 1
+AutoCenterDelayMs = 750
+InvertX = 1
+InvertY = 0
 ```
 
 | Setting | Effect |
@@ -59,6 +68,12 @@ ModernControls = 1
 | Deadzone | 0–95 percent per axis. Increase this if the camera drifts. |
 | InvertX, InvertY | 1 reverses that camera axis. 0 keeps the usual direction. |
 | ModernControls | 1 enables the on-foot changes for Layout B. 0 retains the original buttons and dual analog. |
+| DynamicPrompts | 1 updates supported tutorial icons and the vehicle entry marker to match active remaps. 0 keeps stock prompts. |
+| Vehicle Layout | Original keeps the PSP buttons. ModernB requires in-game Layout B and works independently of ModernControls. |
+| RightStickCamera | 1 enables the driving camera with either vehicle layout. 0 restores the stock camera. |
+| AutoCenter | 1 returns the view behind the vehicle after release. 0 holds the angle. |
+| AutoCenterDelayMs | Wait 0–10000 ms before recentring. Moving the stick restarts the delay. |
+| Vehicle InvertX / InvertY | Reverse each driving axis independently. Driving shares sensitivity and deadzone with [Camera]. |
 
 When logging is enabled, each plugin startup replaces the previous log, including launches of other games under Adrenaline. Copy it before opening another game. Look for `Installed ULES00629` or `Installed ULUS10216` to confirm installation.
 
@@ -76,11 +91,13 @@ When logging is enabled, each plugin startup replaces the previous log, includin
 | Circle | Target or quick select |
 | Circle + Square | Select explosives |
 
-Layout A keeps its original buttons. Button prompts remain unchanged. The plugin leaves the vehicle routine intact, including L to prepare an exit stunt and Cross to perform it. The shared on-foot hooks were tested in PPSSPP. Live vehicle stunts and a visible reload with limited ammunition remain unverified.
+Layout A keeps its original buttons. With dynamic prompts enabled, the headshot tutorial shows L when Modern B is active.
 
 ## Vehicle controls
 
-Modern B keeps the original Layout B vehicle controls. Press Cross to enter and Circle to leave normally. For a stunt exit, hold L and press Cross. Triangle reloads in vehicles.
+**Original is the default.** Press Cross to enter and Circle to leave. Hold L and press Cross for a stunt exit. The driving camera recentres after 750 ms.
+
+For **Modern Vehicle B**, select Layout B in the game and set `Layout = ModernB` under `[Vehicle]`. Use Triangle to enter or exit, Cross to accelerate, Square to brake or reverse, Circle to slide and R to shoot. Hold L and press Triangle for a stunt exit. D-pad left reloads and right cycles weapons. Steering stays independent of throttle. Triangle still activates Loco away from vehicles.
 
 [Compare driving, vehicle actions and exit stunts across all three layouts](docs/ChiliDualAnalog-Controls.md#vehicle-controls-and-exit-stunts).
 
@@ -90,7 +107,7 @@ The same binary checks for PPSSPP through `kemulator:`. PPSSPP uses a module loo
 
 ## Build
 
-[GitHub Actions](https://github.com/Ardetis/Chili-Con-Carnage-right-stick-camera-control/actions/workflows/build.yml) builds and checks the PRX on pushes to main and pull requests. The game-dependent tests below run locally.
+[GitHub Actions](https://github.com/Ardetis/RemasteredControls_Chili-Con-Carnage_psp/actions/workflows/build.yml) builds and checks the PRX on pushes to main and pull requests. The game-dependent tests below run locally.
 
 Use [PSPDEV v20240701](https://github.com/pspdev/pspdev/releases/tag/v20240701) with `PSPDEV` set to the installation directory and its `bin` directory on `PATH`. From the repository root, fetch the pinned PRO SDK headers and libraries, build and inspect the PRX.
 
@@ -106,7 +123,7 @@ The output is `src/ccc_remastered.prx`. Run `python3 package.py` to create the r
 
 ## Optional host tests
 
-Use matching BOOT.BIN and PARAM.SFO files from your own USA or European disc. No game data is included. The tests check instruction signatures, configuration, logging, allocation failures, all 256 stick values and the unchanged vehicle routine.
+Use matching BOOT.BIN and PARAM.SFO files from your own USA or European disc. No game data is included. The tests check instruction signatures, configuration, logging, allocation failures, all 256 stick values and vehicle hooks with the optional features enabled and disabled.
 
 ```sh
 python3 verify.py /path/to/BOOT.BIN

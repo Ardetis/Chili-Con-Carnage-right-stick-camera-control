@@ -21,13 +21,39 @@ static void test(FILE *fp, u32 b) {
         assert(_lw(pc)==(0x0c000000 | ((mapped(e->original)-REF)>>2)));
         _sw(_lw(pc)+(b>>2),pc);
     }
-    expected_size=128+(test_modern ? sizeof modern_code : 0);
-    int expected=46+(test_modern ? BUTTON_COUNT+sizeof(modern_code)/4 : 0);
+    for (unsigned i=0;i<DRIVE_COUNT;i++) {
+        u32 pc=AT(b,driving[i].site);
+        assert(_lw(pc)==(0x0c000000 | ((mapped(driving[i].original)-REF)>>2)));
+        _sw(_lw(pc)+(b>>2),pc);
+        assert(!drive_mismatch(b) || i+1<DRIVE_COUNT);
+    }
+    for (unsigned i=0;i<DRIVE_COUNT;i++) {
+        u32 pc=AT(b,driving[i].site);
+        for (int d=-4;d<=4;d+=4) {
+            *ptr(pc+d)^=1; assert(drive_mismatch(b)==pc); *ptr(pc+d)^=1;
+        }
+    }
+    expected_size=16*(actions-1)+(test_modern || test_vehicle || test_camera ? sizeof modern_code : 0);
+    u32 help=AT(b,HELP_SITE),marker=AT(b,MARKER_SITE);
+    _sw(_lw(help)+(b>>2),help);
+    assert(!prompt_mismatch(b));
+    *ptr(help)^=1; assert(prompt_mismatch(b)==help); *ptr(help)^=1;
+    int expected=test_prompts*((test_modern || test_vehicle)+test_vehicle)+test_camera+COUNT+4*(actions-1)+(test_modern ? BUTTON_COUNT : 0)+(test_vehicle ? DRIVE_COUNT+2 : 0)
+        +(test_modern || test_vehicle || test_camera ? sizeof(modern_code)/4 : 0);
     for (unsigned i=0;i<=BUTTON_COUNT;i++) {
         u32 pc=AT(b,i==BUTTON_COUNT ? 0x08b7404c : buttons[i].site);
         assert((_lw(pc)>>26)==3);
         _sw(_lw(pc)+(b>>2),pc);
     }
+    u32 cam=AT(b,CAMERA_SITE);
+    assert(!camera_mismatch(b));
+    *ptr(cam)^=1; assert(camera_mismatch(b)==cam); *ptr(cam)^=1;
+    u32 steer=AT(b,STEERING_STORE);
+    for (unsigned i=0;i<12;i+=4) {
+        *ptr(steer+i)^=1; assert(drive_mismatch(b)==steer); *ptr(steer+i)^=1;
+    }
+    u32 gate=AT(b,FORWARD_GATE);
+    *ptr(gate)^=1; assert(drive_mismatch(b)==gate); *ptr(gate)^=1;
     u8 vehicle[0x1af4];
     memcpy(vehicle,ptr(AT(b,0x08b73918)),sizeof vehicle);
     writes=0; load_config(0);
@@ -57,16 +83,48 @@ static void test(FILE *fp, u32 b) {
     if (test_modern) {
         for (unsigned i=0;i<BUTTON_COUNT;i++) {
             u32 site=buttons[i].site-(europe ? 0x20cc : 0);
-            u32 target=STUBS+128+buttons[i].offset;
+            u32 target=STUBS+16*(actions-1)+buttons[i].offset;
             assert(_lw(b+site-REF)==(0x0c000000 | (target>>2)));
         }
         for (unsigned i=0;i<sizeof modern_code/4;i++) {
             u32 word=modern_code[i];
             if ((word>>26)!=2 && (word>>26)!=3) continue;
             u32 target=(word&0x03ffffff)<<2;
-            u32 delta=europe ? (target==0x08870fcc ? 0x8c : 0xac) : 0;
-            assert(_lw(STUBS+128+4*i)==word+((b-REF)>>2)-(delta>>2));
+            u32 delta=europe ? (target==0x088ec02c ? 0x228 : (target==0x08870fcc || target==0x0884dfe0) ? 0x8c : (target==0x08b73d28 || target==0x08b73c88 || target==0x08b74478 || target==0x08b7491c) ? 0x20cc : 0xac) : 0;
+            assert(_lw(STUBS+16*(actions-1)+4*i)==word+((b-REF)>>2)-(delta>>2));
         }
+    }
+    if (test_prompts && (test_vehicle || test_modern)) {
+        u32 code=STUBS+16*(actions-1);
+        assert(_lw(help)==(0x0c000000u|((code+MOD_help_text)>>2)));
+        if (test_vehicle) assert(_lw(marker)==(0x08000000u|((code+MOD_marker_draw)>>2)));
+        else assert(_lw(marker)==0x8e240084u);
+    } else {
+        assert(_lw(marker)==0x8e240084u);
+        assert(_lw(help)==(0x0c000000u|(AT(b,0x0884dfe0u)>>2)));
+    }
+    assert(vehicle_b==test_vehicle && vehicle_camera==test_camera);
+    if (test_camera) {
+        u32 pc=AT(b,CAMERA_SITE), code=STUBS+16*(actions-1);
+        assert(_lw(code+MOD_center_seconds)==(Pressure){.f=test_modern ? .75f : 0.f}.bits);
+        assert(auto_center==test_modern && (_lw(code+MOD_center_mode)==0)==auto_center);
+        assert(_lw(pc)==(0x08000000u|((code+MOD_drive_camera)>>2)));
+        assert(_lw(code+MOD_read_yaw)==(0x0c000000u|((STUBS+16*(driveX-1))>>2)));
+        assert(_lw(code+MOD_read_pitch)==(0x0c000000u|((STUBS+16*(driveY-1))>>2)));
+        memcpy(vehicle+(pc-AT(b,0x08b73918)),ptr(pc),4);
+    }
+
+    if (test_vehicle) {
+        assert(_lw(steer)==(0x08000000u|((STUBS+16*(actions-1)+MOD_steering)>>2)));
+        memcpy(vehicle+(steer-AT(b,0x08b73918)),ptr(steer),4);
+        assert(_lw(gate)==(0x08000000u|((STUBS+16*(actions-1)+MOD_forward_gate)>>2)));
+        memcpy(vehicle+(gate-AT(b,0x08b73918)),ptr(gate),4);
+    }
+    if (test_vehicle) for (unsigned i=0;i<DRIVE_COUNT;i++) {
+        u32 pc=AT(b,driving[i].site);
+        u32 target=STUBS+16*(actions-1)+driving[i].offset;
+        assert(_lw(pc)==(0x0c000000 | (target>>2)));
+        if (pc>=AT(b,0x08b73918)) memcpy(vehicle+(pc-AT(b,0x08b73918)),ptr(pc),4);
     }
     assert(!memcmp(vehicle,ptr(AT(b,0x08b73918)),sizeof vehicle));
     assert(writes==expected && game==b && flushes==2 && !locked);
@@ -76,7 +134,7 @@ static void test(FILE *fp, u32 b) {
         if (e->action) {
             u32 addr=STUBS+16*(e->action-1);
             assert(_lw(pc)==(0x0c000000 | (addr>>2)));
-            assert(_lw(pc+4)==0x8e24001c);
+            assert(_lw(pc+4)==(e->action>=mountRight ? 0x8e84001cu : 0x8e24001cu));
             assert(_lw(addr)==(0x24040000u|e->action));
             assert(_lw(addr+4)==(12u|(0x3210u<<6)));
             assert(_lw(addr+8)==0x03e00008 && _lw(addr+12)==0x44820000);
@@ -100,6 +158,31 @@ static void test(FILE *fp, u32 b) {
     assert(reads==256 && k1==42);
     *ptr(AT(b,0x08dfb9cc))=1;
     assert(!chiliPressure(up) && !chiliPressure(left) && !chiliPressure(runR) && reads==256);
+    for (int i=0;i<256;i++) {
+        memset(&testpad,128,sizeof testpad);
+        testpad.bytes[10]=i;
+        testpad.bytes[11]=255-i;
+        float r=(Pressure){.bits=chiliPressure(mountRight)}.f;
+        float l=(Pressure){.bits=chiliPressure(mountLeft)}.f;
+        float d=(Pressure){.bits=chiliPressure(mountDown)}.f;
+        float u=(Pressure){.bits=chiliPressure(mountUp)}.f;
+        assert(r-l==fmaxf(-1,fminf(1,-1.25f*axis(i,.15f))));
+        assert(d-u==-.8f*axis(255-i,.15f));
+    }
+    memset(&testpad,128,sizeof testpad);
+    testpad.bytes[8]=255; testpad.bytes[9]=0;
+    assert(chiliPressure(mountRight)==0x3f800000 && chiliPressure(mountUp)==0x3f800000);
+    assert(reads==513);
+    assert(vehicle_gain_x==(test_camera && test_modern ? 1.25f : -1.25f));
+    assert(vehicle_gain_y==-.8f);
+    for (int i=0;i<256;i++) {
+        testpad.bytes[10]=i; testpad.bytes[11]=255-i;
+        float x=(Pressure){.bits=chiliPressure(driveX)}.f;
+        float y=(Pressure){.bits=chiliPressure(driveY)}.f;
+        assert(fabsf(x+2.3f*axis(i,.15f)*vehicle_gain_x)<1e-6f);
+        assert(fabsf(y-1.1f*axis(255-i,.15f)*vehicle_gain_y)<1e-6f);
+    }
+    assert(reads==769);
     printf("PASS base %08x stubs %08x, guards, activation, patch words and 256 pad samples\n",b,STUBS);
 }
 int main(int argc,char **argv) {
@@ -160,9 +243,21 @@ int main(int argc,char **argv) {
     module_start(0,NULL);
     assert(callback && plugin_active && !plugin_logging);
     STUBS=0x09ff0000; test(f,REF); test(f,REF+0x10000);
-    STUBS=0x0bbffb00; test(f,REF);
-    STUBS=0x0bbfff80; test(f,REF); test(f,REF+0x10000);
-    test_modern=1; STUBS=0x0bbffb00; test(f,REF); test(f,REF+0x10000);
+    STUBS=0x0bbfe000; test(f,REF);
+    STUBS=0x0bc00000-16*(actions-1); test(f,REF); test(f,REF+0x10000);
+    test_modern=1; STUBS=0x0bbfe000; test(f,REF); test(f,REF+0x10000);
+    test_vehicle=1; test(f,REF); test(f,REF+0x10000);
+    test_modern=0; test(f,REF); test(f,REF+0x10000);
+    test_camera=1; test_vehicle=0; test(f,REF); test(f,REF+0x10000);
+    test_vehicle=test_modern=1; test(f,REF); test(f,REF+0x10000);
+    test_prompts=0; test(f,REF); test(f,REF+0x10000);
+    char overrides[]="[Vehicle]\nInvertX=1\nInvertY=0\nAutoCenterDelayMs=10000\n[Camera]\nInvertY=1";
+    parse(overrides);
+    assert(vehicle_gain_x==-1 && vehicle_gain_y==1 && camera.x==1 && camera.y==-1 && center_delay_seconds==10);
+    char bad_delay[]="[Vehicle]\nAutoCenterDelayMs=10001\nAutoCenterDelayMs=-10\nAutoCenterDelayMs=750ms";
+    parse(bad_delay); assert(center_delay_seconds==0);
+    char invalid_layout[]="[Vehicle]\nLayout=ModernA";
+    parse(invalid_layout); assert(!vehicle_b && !vehicle_camera && auto_center);
     assert(log_opens==7);
     fclose(f);
 }

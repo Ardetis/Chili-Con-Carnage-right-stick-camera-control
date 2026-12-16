@@ -1,8 +1,8 @@
 # Chili Con Carnage controller layouts
 
-Chili Con Carnage - Remastered Controls v1.3.0 for Adrenaline and PPSSPP. USA and Europe.
+Chili Con Carnage - Remastered Controls v1.4.0 for Adrenaline and PPSSPP. USA and Europe.
 
-Original A and B use the standard PSP controls. Modern B adds independent camera control.
+The two Modern B options are independent. Both require in-game Layout B.
 
 ## On foot
 
@@ -26,47 +26,34 @@ Square sends a reload request on foot. A refill with limited ammunition is still
 
 ## Vehicle controls and exit stunts
 
-Modern B keeps Layout B in vehicles. Use the left stick for all stick directions in the table.
+The default is `Layout = Original`. The last column requires `Layout = ModernB` under `[Vehicle]`. Stick directions refer to the left stick.
 
 | Action | Original A | Original B | Modern B |
 | --- | --- | --- | --- |
-| Enter vehicle | Cross | Cross | Cross |
-| Accelerate | Stick up | Stick up | Stick up |
-| Slow down / brake | Stick down | Stick down | Stick down |
+| Enter vehicle | Cross | Cross | Triangle |
+| Accelerate | Stick up | Stick up | Cross |
+| Slow down / brake | Stick down | Stick down | Square |
 | Steer | Stick left / right | Stick left / right | Stick left / right |
-| Slide | R | R | R |
+| Slide | R | R | Circle |
 | Wheelie | Stick down | Stick down | Stick down |
 | Operate equipment | D-pad up / down | D-pad up / down | D-pad up / down |
 | Shoot from vehicle | Square | R | R |
-| Reload | Triangle | Triangle | Triangle |
-| Leave normally | Circle | Circle | Circle |
+| Reload | Triangle | Triangle | D-pad left |
+| Leave normally | Circle | Circle | Triangle |
 | Prepare exit stunt | Hold L | Hold L | Hold L |
-| Perform exit stunt | Cross while holding L | Cross while holding L | Cross while holding L |
+| Perform exit stunt | Cross while holding L | Cross while holding L | Hold L + Triangle |
+| Cycle weapons | D-pad left / right | D-pad left / right | D-pad right |
 
-## Which action will I get?
+The vehicle determines which actions are available. Original B shares R between slide and shoot. Modern Vehicle B gives each its own button. Triangle still activates Loco away from vehicles.
 
-The vehicle determines which actions are available. Stick down can brake or perform a wheelie.
+## Camera and prompts
 
-Use the D-pad to raise or lower equipment on vehicles that support it.
+The right stick controls the driving camera with either layout. Under `[Vehicle]`, set `RightStickCamera = 0` for the stock camera. The default `AutoCenterDelayMs = 750` waits three quarters of a second after release. Set `AutoCenter = 0` to hold the view. Driving uses its own inversion settings.
 
-In Layout B and Modern B, R is bound to both slide and shoot. Follow the in-game prompt.
-
-## Stunt exit or normal exit?
-
-For a stunt exit, hold L to prepare, then press Cross while holding L. Press Circle for a normal exit.
-
-In Modern B, L switches back to headshot aiming when you return to on-foot play.
-
-*Source: USA game bindings (ULUS-10216 v1.02). Vehicle actions were checked in the game data only.*
+`DynamicPrompts = 1` updates the entry marker and supported headshot, enter/exit, driving and stunt tutorials when the matching layout is active.
 
 ## Enable Modern B
 
-1.  In ccc_remastered.ini, set Active = 1 under [Plugin] and ModernControls = 1 under [Controls].
+Select Profile Options > Settings > Button Layout > B. Set `ModernControls = 1` under `[Controls]` for on-foot changes and `Layout = ModernB` under `[Vehicle]` for driving. Restart after editing the INI.
 
-2.  Launch the game fresh. At the main menu, press Square to open Profile Options.
-
-3.  Choose Settings > Button Layout > B. The game still shows its original button prompts.
-
-**Prefer the original buttons?** Set ModernControls = 0 to keep dual analog, or set Active = 0 for the original PSP controls.
-
-Sources: in-game Layout A and B bindings for ULUS-10216 and ULES-00629 and [Chili Con Carnage - Remastered Controls v1.3.0](https://github.com/Ardetis/Chili-Con-Carnage-right-stick-camera-control/releases/tag/v1.3.0).
+Sources: in-game Layout A and B bindings for ULUS-10216 and ULES-00629 and [Chili Con Carnage - Remastered Controls v1.4.0](https://github.com/Ardetis/RemasteredControls_Chili-Con-Carnage_psp/releases/tag/v1.4.0).
