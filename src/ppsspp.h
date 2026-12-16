@@ -33,17 +33,21 @@ static void patch_emulator(u32 base) {
     sceKernelDcacheWritebackAll();
     sceKernelIcacheInvalidateRange((void*)AT(base,0x08b72c80),0x700);
     sceKernelIcacheInvalidateRange((void*)AT(base,0x08b75500),0x700);
+    if (hold_pitch) sceKernelIcacheInvalidateRange((void*)AT(base,PITCH_GATE),8);
     if (EXTRA_COUNT) {
         sceKernelIcacheInvalidateRange(button_code,sizeof button_code);
         sceKernelIcacheInvalidateRange((void*)AT(base,0x08b70e80),0x1200);
     }
     if (PROMPT_COUNT) {
         sceKernelIcacheInvalidateRange((void*)AT(base,HELP_SITE),8);
-        if (vehicle_b) sceKernelIcacheInvalidateRange((void*)AT(base,MARKER_SITE),8);
+        if (vehicle_b) {
+            sceKernelIcacheInvalidateRange((void*)AT(base,CACHE_SITE),8);
+            sceKernelIcacheInvalidateRange((void*)AT(base,MARKER_SITE),8);
+        }
     }
     if (vehicle_camera) sceKernelIcacheInvalidateRange((void*)AT(base,CAMERA_SITE),8);
     if (vehicle_b) sceKernelIcacheInvalidateRange((void*)AT(base,0x08b73d00),0x1300);
-    log_word(INSTALL_LABEL,COUNT+EXTRA_COUNT,0);
+    log_word(INSTALL_LABEL,COUNT+EXTRA_COUNT+hold_pitch,0);
 }
 
 // As in Kethen's GT PSP plugin, locate the game by its module name.

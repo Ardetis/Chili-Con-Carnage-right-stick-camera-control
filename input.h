@@ -8,6 +8,7 @@ enum Binding { FootShoot, Dodge, Jump, Headshot, FootReload, Loco, Previous, Nex
                Throttle, Brake, Slide, ExitKey, Fire, CarReload, Cycle, Stunt, BindingCount };
 extern unsigned char binding[BindingCount];
 extern int custom_foot, custom_vehicle;
+extern int hold_pitch;
 extern int dynamic_prompts, to_foot, to_vehicle;
 extern int modern_controls, vehicle_b, vehicle_camera, auto_center;
 extern int plugin_active, plugin_logging;

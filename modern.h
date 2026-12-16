@@ -131,12 +131,16 @@ static unsigned to_mismatch(unsigned image) {
 }
 #define EXTRA_CALLS ((modern_controls ? BUTTON_COUNT : 0) + (vehicle_b ? DRIVE_COUNT : 0))
 #define HELP_SITE 0x088f3e50u
+#define CACHE_SITE 0x088eb664u
 #define MARKER_SITE 0x088ec024u
-#define PROMPT_COUNT (dynamic_prompts ? ((modern_controls || to_foot || vehicle_b) + vehicle_b) : 0)
+#define PROMPT_COUNT (dynamic_prompts ? ((modern_controls || to_foot || vehicle_b) + 2*vehicle_b) : 0)
 static unsigned prompt_mismatch(unsigned image) {
     unsigned pc=AT(image,HELP_SITE);
     if (_lw(pc)!=(0x0c000000u|(AT(image,0x0884dfe0u)>>2)) ||
         _lw(pc+4)!=0x02c02021 || _lw(pc+8)!=0x18400005) return pc;
+    pc=AT(image,CACHE_SITE);
+    if (vehicle_b && (_lw(pc)!=0x8e250098u || _lw(pc+4)!=0x92260010u ||
+        _lw(pc+8)!=0x30b90140u)) return pc;
     pc=AT(image,MARKER_SITE);
     if (vehicle_b && (_lw(pc)!=0x8e240084u || _lw(pc+4)!=0x460d2a42 ||
         _lw(pc+8)!=0x460d7f02)) return pc;
@@ -202,7 +206,10 @@ static void install_buttons(unsigned image,unsigned dest,unsigned yaw_fn,unsigne
     }
     if (PROMPT_COUNT) {
         _sw(0x0c000000u|((dest+MOD_help_text)>>2),AT(image,HELP_SITE));
-        if (vehicle_b) _sw(0x08000000u|((dest+MOD_marker_draw)>>2),AT(image,MARKER_SITE));
+        if (vehicle_b) {
+            _sw(0x08000000u|((dest+MOD_marker_cache)>>2),AT(image,CACHE_SITE));
+            _sw(0x08000000u|((dest+MOD_marker_draw)>>2),AT(image,MARKER_SITE));
+        }
     }
     if (vehicle_camera)
         _sw(0x08000000u|((dest+MOD_drive_camera)>>2),AT(image,CAMERA_SITE));

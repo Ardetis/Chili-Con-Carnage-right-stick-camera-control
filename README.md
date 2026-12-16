@@ -1,4 +1,4 @@
-# Chili Con Carnage - Remastered Controls v1.5.1
+# Chili Con Carnage - Remastered Controls v1.5.2
 
 One PRX for **Chili Con Carnage** on PPSSPP and PS Vita with Adrenaline. Move and strafe with the left stick and control the camera with the right stick. The right stick also aims during mounted sequences such as Nice Wheels. Driving uses the original buttons and a right-stick camera by default.
 
@@ -8,7 +8,7 @@ Supports **Europe (ULES-00629 v1.00)** and **USA (ULUS-10216 v1.02)**. The same 
 
 ## Installation
 
-Download [ccc_remastered-v1.5.1.zip](https://github.com/Ardetis/RemasteredControls_Chili-Con-Carnage_psp/releases/download/v1.5.1/ccc_remastered-v1.5.1.zip) and extract it. Both platforms (Adrenaline and PPSSPP) use the same `ccc_remastered.prx`, `ccc_remastered.ini` and `ccc_remastered_custom.ini`. The plugin detects PPSSPP at startup. Use a fresh game launch after installing or updating, since save states can retain old plugin code.
+Download [ccc_remastered-v1.5.2.zip](https://github.com/Ardetis/RemasteredControls_Chili-Con-Carnage_psp/releases/download/v1.5.2/ccc_remastered-v1.5.2.zip) and extract it. Both platforms (Adrenaline and PPSSPP) use the same `ccc_remastered.prx`, `ccc_remastered.ini` and `ccc_remastered_custom.ini`. The plugin detects PPSSPP at startup. Use a fresh game launch after installing or updating, since save states can retain old plugin code.
 
 ### PPSSPP
 
@@ -53,7 +53,9 @@ Set either or both layouts to `Custom`. Edit [ccc_remastered_custom.ini](src/ccc
 
 ## Configuration
 
-Edit `ccc_remastered.ini` in the installation folder for your platform and restart the game. **Upgrading?** Back up your INI, install the new one and copy over your preferred settings. An older INI without the new keys leaves driving camera control and dynamic prompts disabled.
+Edit `ccc_remastered.ini` in the installation folder for your platform and restart the game.
+
+**Upgrading from v1.5.1?** Replace the PRX and keep both INI files. To keep the camera tilted up or down while walking, add `HoldPitch = 1` under `[Camera]` in `ccc_remastered.ini`. The bundled INI enables it by default. If the key is missing, the game still levels the camera as you move.
 
 ```ini
 [Plugin]
@@ -64,6 +66,7 @@ Logging = 0
 HorizontalSensitivity = 100
 VerticalSensitivity = 100
 Deadzone = 20
+HoldPitch = 1
 InvertX = 0
 InvertY = 0
 
@@ -85,6 +88,7 @@ InvertY = 0
 | Active | 1 enables the patch. 0 skips game hooks and controller sampling. |
 | Logging | 1 writes a startup log to `ms0:/PSP/ccc_remastered.log`. 0 leaves any existing log untouched. |
 | HorizontalSensitivity, VerticalSensitivity | 0–400 percent per axis. 100 is normal speed. 0 disables the axis. |
+| HoldPitch | 1 keeps the vertical camera angle when you release the right stick and walk on foot. 0 restores automatic leveling. Driving uses its own AutoCenter setting. |
 | Deadzone | 0–95 percent per axis. Increase this if the camera drifts. |
 | InvertX, InvertY | 1 reverses that camera axis. 0 keeps the usual direction. |
 | Controls Layout | Selects the on-foot layout. The legacy `ModernControls` key is read only when Layout is absent. |

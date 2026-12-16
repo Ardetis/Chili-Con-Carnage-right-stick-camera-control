@@ -22,9 +22,9 @@ int sceKernelQuerySystemCall(void *function);
 static int europe;
 static u32 mapped(u32 pc) {
     if (!europe) return pc;
-    if (pc>=0x08b70e80 && pc<=0x08b75b10) return pc-0x20cc;
+    if (pc>=0x08b70e80 && pc<=0x08b76440) return pc-0x20cc;
     if (pc>=0x088c73b0 && pc<=0x088c74a4) return pc-0xac;
-    if (pc==0x088ec024 || pc==0x088ec02c || pc==0x088f3e50) return pc-0x228;
+    if (pc==0x088eb664 || pc==0x088eb66c || pc==0x088ec024 || pc==0x088ec02c || pc==0x088f3e50) return pc-0x228;
     if (pc==0x0884dfe0) return pc-0x8c;
     if (pc==0x08870fcc) return pc-0x8c;
     if (pc>=0x08d99154 && pc<=0x08d9915c) return pc-0x3df8;
@@ -149,7 +149,13 @@ static void log_word(const char *label, u32 v, int first) {
     sceIoClose(fd);
 }
 
+// Skip only the on-foot idle pitch decay. Keep the native load in the
+// branch delay slot and follow the same path as nonzero look input.
+#define PITCH_GATE 0x08b76428u
 static u32 mismatch(u32 base) {
+    u32 gate=AT(base,PITCH_GATE);
+    if (hold_pitch && (_lw(gate)!=0x4502ff61u || _lw(gate+4)!=0x8e300120u ||
+        _lw(gate-8)!=0x46027832u)) return gate;
     if (_lw(AT(base,0x08d99154))!=0x6f70616b ||
         _lw(AT(base,0x08d99158))!=0x73797377 ||
         _lw(AT(base,0x08d9915c))!=0x736d6574) return AT(base,0x08d99154);
@@ -180,6 +186,7 @@ static int supported(const SceModule2 *m) {
 
 static void patch_game(u32 base, const u32 targets[actions], u32 buttons_addr) {
     if (EXTRA_COUNT) install_buttons(base,buttons_addr,targets[driveX],targets[driveY]);
+    if (hold_pitch) _sw(0x1000ff61u,AT(base,PITCH_GATE));
     game=base;
     for (unsigned i=0;i<COUNT;++i) {
         const Edit *e=&edits[i];
@@ -293,7 +300,7 @@ static void install_image(u32 base, const SceModule2 *m) {
         log_word("Changed signature",bad,0);
         return;
     }
-    log_word(INSTALL_LABEL,COUNT+EXTRA_COUNT,0);
+    log_word(INSTALL_LABEL,COUNT+EXTRA_COUNT+hold_pitch,0);
 }
 
 static int on_start(SceModule2 *m) {
@@ -313,7 +320,7 @@ int module_start(SceSize size, void *args) {
     emulator=sceIoDevctl("kemulator:",3,NULL,0,NULL,0)==0;
 #endif
     const char *path=load_config(emulator);
-    log_word("Chili Dual Analog v1.5.1 started",1,1);
+    log_word("Chili Dual Analog v1.5.2 started",1,1);
     log_word(path,0,0);
     log_word("Active",plugin_active,0);
     if (!plugin_active) return 0;

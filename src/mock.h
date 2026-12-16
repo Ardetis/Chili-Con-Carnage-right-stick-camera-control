@@ -83,6 +83,7 @@ static int sceIoRead(int fd,void *buf,int n) {
         return strlen(custom_ini);
     }
     memcpy(buf,ini,sizeof ini);
+    if (test_camera) strcat(buf,"[Camera]\nHoldPitch=1\n");
     if (test_camera && test_modern) strcat(buf,"[Vehicle]\nRightStickCamera=1\nAutoCenter=1\nAutoCenterDelayMs=750\nInvertX=0\nInvertY=1\n");
     else if (test_camera) strcat(buf,"[Vehicle]\nRightStickCamera=1\nAutoCenter=0\n");
     if (test_vehicle) strcat(buf,"[Vehicle]\nLayout=ModernB\n");
@@ -96,7 +97,7 @@ static int sceIoRead(int fd,void *buf,int n) {
     return strlen(buf);
 }
 static void sceIoWrite(int fd,const void *buf,int n) {
-    static const char marker[]="Chili Dual Analog v1.5.1 started";
+    static const char marker[]="Chili Dual Analog v1.5.2 started";
     assert(fd==3 && !locked);
     if (n==(int)sizeof marker-1 && !memcmp(buf,marker,sizeof marker-1)) ++logged;
 }

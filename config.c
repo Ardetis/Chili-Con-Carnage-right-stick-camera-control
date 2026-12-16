@@ -6,6 +6,7 @@
 
 int custom_foot, custom_vehicle;
 unsigned char binding[BindingCount];
+int hold_pitch;
 int dynamic_prompts, to_foot, to_vehicle;
 int modern_controls, vehicle_b, vehicle_camera, auto_center;
 int plugin_active, plugin_logging;
@@ -33,6 +34,7 @@ static void parse(char *text) {
     auto_center=1;
     dynamic_prompts=to_foot=to_vehicle=0;
     custom_foot=custom_vehicle=0;
+    hold_pitch=0;
     int named=0;
     if (!strncmp(text,"\xef\xbb\xbf",3)) text += 3;
     while (*text) {
@@ -79,6 +81,10 @@ static void parse(char *text) {
             int enabled=!strcmp(number,"1");
             if (!strcmp(key,"Active")) plugin_active=enabled;
             else if (!strcmp(key,"Logging")) plugin_logging=enabled;
+            continue;
+        }
+        if (section==1 && !strcmp(trim(line),"HoldPitch")) {
+            hold_pitch=!strcmp(number,"1");
             continue;
         }
         if (section==2 && !strcmp(trim(line),"Layout")) {

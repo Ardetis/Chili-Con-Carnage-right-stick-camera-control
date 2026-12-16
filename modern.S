@@ -369,6 +369,11 @@ vehicle_layout_b:
     .word 0
 marker_active:
     .word 0
+# Last texture selected for each of the two independently cached sprites.
+marker_down:
+    .word 0
+marker_up:
+    .word 0
 
 .macro save_prompt
     addiu $sp,$sp,-32
@@ -407,6 +412,33 @@ marker_active:
     nop
 .endm
 
+# The game reuses the draw object at +0x90 until bit 3 requests a rebuild.
+# The jump delay slot already loaded a2. Set its bit only for this draw,
+# leaving resource pointers and the stored node flags under game control.
+.global marker_cache
+marker_cache:
+    lw $a1,0x98($s1)
+    save_prompt
+    name_start $s1,cache_done
+    name_word 0,0x736f7243,cache_done
+    name_word 4,0x75425f73,cache_done
+    name_word 8,0x6e6f7474,cache_done
+    lbu $t4,13($t0)
+    bal 8f
+    nop
+8:  .word 0x8feb0000 + ((marker_active-8b) & 0xffff)
+    sltu $t3,$zero,$t3
+    addiu $t5,$zero,85
+    bne $t4,$t5,1f
+    .word 0x8fec0000 + ((marker_down-8b) & 0xffff)
+    .word 0x8fec0000 + ((marker_up-8b) & 0xffff)
+1:  beq $t3,$t4,cache_done
+    nop
+    ori $a2,$a2,8
+cache_done:
+    restore_prompt
+    original 0x088eb66c
+
 # Only the mission Cross sprites share these names and sibling order.
 # Read their matching Triangle texture for this draw, never replace the asset.
 .global marker_draw
@@ -416,14 +448,22 @@ marker_draw:
     bal 8f
     nop
 8:  .word 0x8feb0000 + ((marker_active-8b) & 0xffff)
-    beqz $t3,marker_done
-    nop
     name_start $s1,marker_done
     name_word 0,0x736f7243,marker_done
     name_word 4,0x75425f73,marker_done
     name_word 8,0x6e6f7474,marker_done
 
     lbu $t4,13($t0)             # Up or Down
+    addiu $t5,$zero,85
+    sltu $t3,$zero,$t3
+    bne $t4,$t5,1f
+    nop
+    .word 0xafeb0000 + ((marker_up-8b) & 0xffff)
+    b 2f
+    nop
+1:  .word 0xafeb0000 + ((marker_down-8b) & 0xffff)
+2:  beqz $t3,marker_done
+    nop
     lw $t3,0x3c($s1)
     beqz $t3,marker_done
     nop

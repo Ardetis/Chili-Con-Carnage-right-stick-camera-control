@@ -38,7 +38,7 @@ static void test(FILE *fp, u32 b) {
     _sw(_lw(help)+(b>>2),help);
     assert(!prompt_mismatch(b));
     *ptr(help)^=1; assert(prompt_mismatch(b)==help); *ptr(help)^=1;
-    int expected=test_custom*(13*test_to+2*test_drive_to)+test_to*(12-test_vehicle)+test_drive_to+test_prompts*((test_to || test_modern || test_vehicle)+test_vehicle)+test_camera+COUNT+4*(actions-1)+(test_modern ? BUTTON_COUNT : 0)+(test_vehicle ? DRIVE_COUNT+2 : 0)
+    int expected=test_custom*(13*test_to+2*test_drive_to)+test_to*(12-test_vehicle)+test_drive_to+test_prompts*((test_to || test_modern || test_vehicle)+2*test_vehicle)+2*test_camera+COUNT+4*(actions-1)+(test_modern ? BUTTON_COUNT : 0)+(test_vehicle ? DRIVE_COUNT+2 : 0)
         +(test_to || test_modern || test_vehicle || test_camera ? sizeof(modern_code)/4 : 0);
     for (unsigned i=0;i<=BUTTON_COUNT;i++) {
         u32 pc=AT(b,i==BUTTON_COUNT ? 0x08b7404c : buttons[i].site);
@@ -105,7 +105,7 @@ static void test(FILE *fp, u32 b) {
             u32 word=modern_code[i];
             if ((word>>26)!=2 && (word>>26)!=3) continue;
             u32 target=(word&0x03ffffff)<<2;
-            u32 delta=europe ? (target==0x088ec02c ? 0x228 : (target==0x08870fcc || target==0x0884dfe0) ? 0x8c : (target==0x08b73d28 || target==0x08b73c88 || target==0x08b74478 || target==0x08b7491c) ? 0x20cc : 0xac) : 0;
+            u32 delta=europe ? ((target==0x088eb66c || target==0x088ec02c) ? 0x228 : (target==0x08870fcc || target==0x0884dfe0) ? 0x8c : (target==0x08b73d28 || target==0x08b73c88 || target==0x08b74478 || target==0x08b7491c) ? 0x20cc : 0xac) : 0;
             assert(_lw(STUBS+16*(actions-1)+4*i)==word+((b-REF)>>2)-(delta>>2));
         }
     }
@@ -155,6 +155,10 @@ static void test(FILE *fp, u32 b) {
         assert(_lw(code+MOD_key_loco)==(test_custom ? 0x8e6500bcu : 0x8e6500fcu));
     }
     assert(_lw(forward)==(0x0c000000u|(AT(b,0x088c73b0)>>2)));
+    assert(hold_pitch==test_camera);
+    assert(_lw(AT(b,PITCH_GATE))==(test_camera ? 0x1000ff61u : 0x4502ff61u));
+    assert(_lw(AT(b,CACHE_SITE))==((test_prompts && test_vehicle) ?
+        (0x08000000u|((STUBS+16*(actions-1)+MOD_marker_cache)>>2)) : 0x8e250098u));
     assert(vehicle_b==test_vehicle && vehicle_camera==test_camera);
     if (test_camera) {
         u32 pc=AT(b,CAMERA_SITE), code=STUBS+16*(actions-1);
