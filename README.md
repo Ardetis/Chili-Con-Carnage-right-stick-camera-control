@@ -116,7 +116,7 @@ gcc -O2 -Wall -Wextra -Werror src/test.c -lm -o /tmp/chili-dual-analog-test
 
 ## Credits
 
-- **Kethen (Katharine Chui)** — [RemasteredControls GT PSP](https://github.com/Kethen/RemasteredControls_GTpsp) provided the runtime platform detection, Adrenaline startup, game detection and PRO SDK build reference.
+- **Kethen** — [RemasteredControls GT PSP](https://github.com/Kethen/RemasteredControls_GTpsp) provided the runtime platform detection, Adrenaline startup, game detection and PRO SDK build reference.
 - **TheFloW** — [RemasteredControls](https://github.com/TheOfficialFloW/RemasteredControls) established the kernel plugin and controller syscall approach used here.
 - **MikeTheSavage and the Chili Con Carnage PC contributors** — [Chili Con Carnage PC](https://github.com/MikeTheSavage/chili-con-carnage-pc/tree/3bf5452) provided the static recompilation reference for researching the game's input and camera routines.
 - **The PSPRecomp contributors** — [PSPRecomp](https://github.com/jessicanataliagta/PSPRecomp) powers the PC recompilation project.
